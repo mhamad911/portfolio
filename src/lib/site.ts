@@ -1,5 +1,5 @@
 export const SITE = {
-  url: process.env.NEXT_PUBLIC_SITE_URL || "https://mhamad-alshame.vercel.app",
+  url: process.env.NEXT_PUBLIC_SITE_URL || "https://portfolio-ten-sigma-g9h5df3f28.vercel.app",
   name: "Mhamad Alshame",
   nameAr: "محمد الشامي",
   email: "mhamad.alshame2134@gmail.com",
