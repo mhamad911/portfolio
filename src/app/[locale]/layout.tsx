@@ -1,0 +1,63 @@
+import type { Metadata, Viewport } from "next";
+import { Syne, Instrument_Serif, Cairo, Inter } from "next/font/google";
+import { notFound } from "next/navigation";
+import { ViewTransitions } from "next-view-transitions";
+import { Analytics } from "@vercel/analytics/next";
+import "../globals.css";
+import { LOCALES, isLocale, dir, type Locale } from "@/lib/i18n";
+import { SITE } from "@/lib/site";
+import Nav from "@/components/Nav";
+import Footer from "@/components/Footer";
+import SmoothScroll from "@/components/SmoothScroll";
+import Flowers from "@/components/Flowers";
+
+const syne = Syne({ subsets: ["latin"], weight: ["500", "700", "800"], variable: "--font-syne", display: "swap" });
+const instrument = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["italic", "normal"], variable: "--font-instrument", display: "swap" });
+const cairo = Cairo({ subsets: ["arabic", "latin"], weight: ["400", "600", "800"], variable: "--font-cairo", display: "swap" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+
+export const viewport: Viewport = { themeColor: "#f4ece1", colorScheme: "light" };
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const ar = locale === "ar";
+  const title = ar ? "محمد الشامي — مصمم منتجات وواجهات" : "Mhamad Alshame — Product & UI/UX Designer";
+  const description = ar
+    ? "مصمم منتجات وواجهات من دمشق. تطبيقات ولوحات تحكم ومواقع، من أول رسم حتى الشاشة النهائية."
+    : "Product & UI/UX designer from Damascus. Mobile apps, dashboards and websites, from the first sketch to the final screen.";
+  return {
+    metadataBase: new URL(SITE.url),
+    title: { default: title, template: ar ? "%s — محمد الشامي" : "%s — Mhamad Alshame" },
+    description,
+    alternates: { canonical: `/${locale}`, languages: { en: "/en", ar: "/ar", "x-default": "/en" } },
+    openGraph: { type: "website", siteName: SITE.name, title, description, locale: ar ? "ar_SY" : "en_US" },
+    twitter: { card: "summary_large_image", title, description },
+  };
+}
+
+export function generateStaticParams() {
+  return LOCALES.map((locale) => ({ locale }));
+}
+
+export default async function LocaleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  const l = locale as Locale;
+  return (
+    <ViewTransitions>
+      <html lang={l} dir={dir(l)} className={`${syne.variable} ${instrument.variable} ${cairo.variable} ${inter.variable}`}>
+        <body className="min-h-dvh">
+          <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:bg-ink focus:text-paper focus:px-3 focus:py-2 focus:rounded">
+            {l === "ar" ? "انتقل إلى المحتوى" : "Skip to content"}
+          </a>
+          <SmoothScroll />
+          <Flowers />
+          <Nav locale={l} />
+          <main id="main" className="relative z-[1]">{children}</main>
+          <Footer locale={l} />
+          <Analytics />
+        </body>
+      </html>
+    </ViewTransitions>
+  );
+}

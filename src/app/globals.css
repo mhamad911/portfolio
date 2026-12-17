@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f4ece1;
+  --color-paper-2: #efe4d5;
+  --color-ink: #1a1310;
+  --color-ink-2: #4a3f37;
+  --color-muted: #7d7066;
+  --color-copper: #9a4f22;
+  --color-copper-2: #c07a45;
+  --color-line: #dccdb9;
+  --font-display: var(--font-syne), var(--font-cairo), system-ui, sans-serif;
+  --font-serif: var(--font-instrument), var(--font-cairo), Georgia, serif;
+  --font-body: var(--font-inter), var(--font-cairo), system-ui, sans-serif;
+  --font-ar: var(--font-cairo), system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+:root { color-scheme: light; }
+
+html { background: var(--color-paper); color: var(--color-ink); -webkit-text-size-adjust: 100%; }
+body { font-family: var(--font-body); font-feature-settings: "ss01"; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+html[lang="ar"] body { font-family: var(--font-ar); }
+html[lang="ar"] .font-display, html[lang="ar"] .font-serif { font-family: var(--font-ar); }
+html[lang="ar"] .font-display { font-weight: 800; letter-spacing: 0 !important; }
+html[lang="ar"] .font-serif { font-style: normal; font-weight: 600; }
+
+::selection { background: var(--color-copper); color: var(--color-paper); }
+
+/* real paper fibres (5 KB tile from the Gemini texture), blended softly into the cream */
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .55;
+  background: url("/img/paper.webp") 0 0 / 512px 512px repeat;
+  mix-blend-mode: soft-light;
+}
+
+a, button { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--color-copper); outline-offset: 3px; border-radius: 4px; }
+
+.kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--color-muted); }
+html[lang="ar"] .kicker { font-family: var(--font-ar); letter-spacing: 0; font-size: 13px; }
+
+.link-u { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .35s ease; }
+.link-u:hover { background-size: 100% 1px; }
+html[dir="rtl"] .link-u { background-position: 100% 100%; }
+
+/* view transitions between card and case study */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* departure board flip-in */
+@keyframes flip-in { from { transform: rotateX(-80deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.flip-in { animation: flip-in .45s cubic-bezier(.2,.7,.2,1) both; transform-origin: 50% 0; }
+
+/* Lenis */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+/* station stage chips */
+[data-stage="sketch"] .stage-sketch,
+[data-stage="wire"] .stage-wire,
+[data-stage="final"] .stage-final { background: var(--color-ink); color: var(--color-paper); border-color: var(--color-ink); }
