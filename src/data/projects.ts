@@ -45,7 +45,8 @@ export const TYPE_LABELS: Record<ProjectType, { en: string; ar: string }> = {
   system: { en: "Design system", ar: "نظام تصميم" },
 };
 
-export const PROJECTS: Project[] = [
+// every project, including older work that is not shown
+const ALL_PROJECTS: Project[] = [
   { slug: "dr-nutrition", title: "DrNutrition", titleAr: "دكتور نيوتريشن", type: "redesign", year: 2026, years: "2025–2026", platforms: "iOS · Android", role: "Product & UI/UX designer", line: "Diet plans, body data, water, workouts and a nutritionist, one tap from Home.", lineAr: "خطط غذائية وبيانات الجسم والماء والتمارين وأخصائي تغذية، كلها على بعد لمسة من الرئيسية.", cover: "/img/cover/dr-nutrition.webp", behance: B + "260013055", caseStudy: true, featured: true },
   { slug: "eshaar", title: "Eshaar", titleAr: "إشعار", type: "web", year: 2026, years: "2026", platforms: "Web dashboard · Marketing site", role: "UI/UX designer, logo", client: "IXCoders", line: "One dashboard for every WhatsApp, email and SMS message a business sends.", lineAr: "لوحة تحكم واحدة لكل رسالة واتساب وإيميل وSMS ترسلها الشركة.", cover: "/img/cover/eshaar.webp", caseStudy: true, featured: true },
   { slug: "join-me", title: "Join Me", titleAr: "جوين مي", type: "redesign", year: 2026, years: "2026", platforms: "iOS · Android", role: "UI/UX designer, logo", line: "A community app for founders: events, mentors, direct messages and booking.", lineAr: "تطبيق مجتمع لرواد الأعمال: فعاليات ومرشدين ورسائل وحجز جلسات.", cover: "/img/cover/join-me.webp", caseStudy: true, featured: true },
@@ -118,6 +119,9 @@ export const PROJECTS: Project[] = [
   { slug: "estore-app", title: "EStore", type: "commerce", year: 2022, years: "2022", platforms: "Mobile app", role: "UI/UX designer", line: "A general online store app.", lineAr: "تطبيق متجر إلكتروني عام.", behance: B + "136352339/EStore-App-Design" },
   { slug: "gym-estore", title: "Gym EStore", type: "commerce", year: 2022, years: "2022", platforms: "Mobile app · Logo", role: "UI/UX designer", line: "Shop for gym gear and supplements.", lineAr: "تسوق معدات الرياضة والمكملات.", behance: B + "136266435/Gym-EStore-App-Design-and-Logo" },
 ];
+
+// only current work (2025 onward) is shown on the site; older projects stay listed above
+export const PROJECTS: Project[] = ALL_PROJECTS.filter((p) => p.year >= 2025);
 
 export const getProject = (slug: string) => PROJECTS.find((p) => p.slug === slug);
 
