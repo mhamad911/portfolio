@@ -68,7 +68,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ locale
       <header className="relative mt-8 grid gap-10 md:grid-cols-12 md:items-end">
         {(STATIONS.includes(p.slug) || p.cover) && (
           <div aria-hidden className="absolute end-0 top-0 z-[2] h-[24svh] w-[20vw] md:end-[44%] md:top-auto md:-bottom-[4svh] md:h-[40svh] md:w-[8vw]"
-            data-phone={STATIONS.includes(p.slug) ? `project:${p.slug}:2` : `img:${p.cover}`} data-phone-title={title} data-phone-s=".42" data-phone-sm=".22" data-phone-r="2,-24,-4" data-phone-spin />
+            data-phone={STATIONS.includes(p.slug) ? `project:${p.slug}:2` : `img:${p.screen ?? p.cover}`} data-phone-device={p.device} data-phone-title={title} data-phone-s=".42" data-phone-sm=".22" data-phone-r="2,-24,-4" data-phone-spin />
         )}
         <div className="md:col-span-6">
           <p className="kicker">{TYPE_LABELS[p.type][locale]} · {p.years}</p>

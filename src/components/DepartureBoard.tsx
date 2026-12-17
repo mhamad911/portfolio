@@ -101,7 +101,7 @@ export default function DepartureBoard({ locale, limit, filters = true }: { loca
         </ul>
         {rows.length === 0 && <p className="py-10 text-muted">{t.none}</p>}
 
-        <div ref={preview} aria-hidden data-phone-follow data-active={hover?.cover ? "1" : "0"} data-phone={hover?.cover ? "img:" + hover.cover : undefined} data-phone-s=".34" className={`pointer-events-none absolute start-0 top-0 z-10 hidden w-[240px] md:block ${hover ? "opacity-100" : "opacity-0"}`} style={{ insetInlineStart: 0, left: 0, transition: "transform .45s cubic-bezier(.2,.8,.2,1), opacity .25s" }}>
+        <div ref={preview} aria-hidden data-phone-follow data-active={hover?.cover ? "1" : "0"} data-phone={hover?.cover ? "img:" + (hover.screen ?? hover.cover) : undefined} data-phone-device={hover?.device} data-phone-s=".34" className={`pointer-events-none absolute start-0 top-0 z-10 hidden w-[240px] md:block ${hover ? "opacity-100" : "opacity-0"}`} style={{ insetInlineStart: 0, left: 0, transition: "transform .45s cubic-bezier(.2,.8,.2,1), opacity .25s" }}>
           {hover && (
             <div key={hover.slug} className="board-peek relative aspect-[4/5] overflow-hidden rounded-2xl shadow-2xl ring-1 ring-ink/10">
               <ProjectArt p={hover} sizes="220px" locale={locale} />

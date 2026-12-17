@@ -1,4 +1,5 @@
 "use client";
+import { deviceOf } from "@/data/projects";
 import { useEffect, useRef } from "react";
 import Image from "next/image";
 import { Link, useTransitionRouter } from "next-view-transitions";
@@ -127,9 +128,9 @@ export default function Showcase({ items, labels, locale }: { items: ShowItem[];
 
             <div className="relative z-[2] mx-auto grid h-full max-w-[1400px] items-center gap-10 px-5 py-14 md:grid-cols-12 md:px-10 md:py-0">
               <div data-media-wrap className={`relative md:col-span-5 ${flip ? "md:order-2 md:col-start-8" : "md:col-start-2"}`}>
-                <div aria-hidden data-phone={`project:${s.slug}`} data-phone-title={s.title} data-phone-s=".5" data-phone-sm=".3"
+                <div aria-hidden data-phone={`project:${s.slug}`} data-phone-title={s.title} data-phone-s={deviceOf(s.slug) === "tablet" ? ".36" : ".5"} data-phone-sm={deviceOf(s.slug) === "tablet" ? ".2" : ".3"} data-phone-device={deviceOf(s.slug)}
                   data-phone-r={flip ? "2,24,5" : "2,-24,-5"} data-phone-spin
-                  className={`absolute -bottom-8 end-0 z-[2] h-[30svh] w-[24vw] md:bottom-[3%] md:h-[50svh] md:w-[12vw] ${flip ? "md:-end-[1vw]" : "md:end-auto md:-start-[6vw]"}`} />
+                  className={`absolute -bottom-8 end-0 z-[2] h-[30svh] w-[24vw] md:bottom-[3%] md:h-[50svh] md:w-[12vw] ${deviceOf(s.slug) === "tablet" ? (flip ? "md:end-[10vw] md:bottom-[-6%]" : "md:end-auto md:start-[4vw] md:bottom-[-6%]") : flip ? "md:-end-[1vw]" : "md:end-auto md:-start-[6vw]"}`} />
                 <Link href={s.href} onClick={(e) => open(e, s.href, s.slug)} data-cursor={labels.open} aria-label={`${s.title}: ${s.cta}`} className="relative z-[1] block">
                   <div data-media={s.slug}
                     data-gl={`/img/station/${s.slug}-final.webp`} data-gl-sketch={`/img/station/${s.slug}-sketch.webp`} data-gl-wire={`/img/station/${s.slug}-wire.webp`}

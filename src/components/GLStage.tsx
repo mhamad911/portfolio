@@ -32,7 +32,7 @@ const FRAG = /* glsl */ `
 precision highp float;
 uniform sampler2D tA; uniform sampler2D tB; uniform sampler2D tC;
 uniform vec2 uCover; uniform float uP; uniform float uHover; uniform vec2 uMouse; uniform float uOpen; uniform float uVel;
-uniform float uRtl; uniform float uCurve;
+uniform float uRtl; uniform float uCurve; uniform float uAsp; uniform float uLens;
 varying vec2 vUv; varying float vNx;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
@@ -62,6 +62,20 @@ void main(){
   float line = (1. - smoothstep(0.0, 0.006, abs(edge - p2))) * step(0.001, p2) * step(p2, 1.08);
   line += (1. - smoothstep(0.0, 0.004, abs(edge - p1))) * step(0.001, p1) * step(p1, 1.08) * (1. - m2) * .7;
   col.rgb = mix(col.rgb, vec3(0.604, 0.31, 0.133), clamp(line, 0., 1.));
+  // x-ray lens: around the cursor you see the other end of the process
+  // (the final design while it is still a sketch, the pencil sketch once it is final)
+  if (uLens > 0.001) {
+    vec2 q = (vUv - uMouse) * vec2(uAsp, 1.);
+    float rr = length(q), R = .17 * uLens;
+    float wob = (noise(vec2(atan(q.y, q.x) * 3., 0.)) - .5) * .012;
+    float inL = 1. - smoothstep(R - .004 + wob, R + .004 + wob, rr);
+    vec2 lu = (vUv - uMouse) * .86 + uMouse; vec2 lcuv = (lu - .5) * uCover + .5;
+    vec4 other = uP > .5 ? texture2D(tA, lcuv) : texture2D(tC, lcuv);
+    col = mix(col, other, inL);
+    float ring = 1. - smoothstep(0., .005, abs(rr - R - wob));
+    col.rgb = mix(col.rgb, vec3(0.79, 0.47, 0.16), ring * uLens);
+    col.rgb *= 1. - (1. - smoothstep(R, R + .04, rr)) * (1. - inL) * .18 * uLens;
+  }
   // curved gallery: colour only in the middle, warm grey toward the edges
   float gray = smoothstep(.12, .85, abs(vNx)) * uCurve;
   float l = dot(col.rgb, vec3(.299, .587, .114));
@@ -114,7 +128,7 @@ export default function GLStage() {
             tA: { value: null }, tB: { value: null }, tC: { value: null }, uCover: { value: new THREE.Vector2(1, 1) },
             uP: { value: el.dataset.glSketch ? 0 : 1 }, uHover: { value: 0 }, uMouse: { value: new THREE.Vector2(.5, .5) },
             uOpen: { value: 0 }, uVel: { value: 0 }, uRtl: { value: rtl },
-            uCurve: { value: el.hasAttribute("data-gl-curve") ? 1 : 0 }, uRes: { value: res },
+            uCurve: { value: el.hasAttribute("data-gl-curve") ? 1 : 0 }, uRes: { value: res }, uAsp: { value: 1 }, uLens: { value: 0 },
           },
         });
         const mesh = new THREE.Mesh(geo, mat);
@@ -190,6 +204,8 @@ export default function GLStage() {
           // object-fit: cover
           const pa = r.width / r.height;
           u.uCover.value.set(Math.min(1, pa / it.aspect), Math.min(1, it.aspect / pa));
+          u.uAsp.value = pa;
+          if (it.el.dataset.glSketch) u.uLens.value += (it.ht - u.uLens.value) * 0.12;
         });
         renderer.render(scene, cam);
       };

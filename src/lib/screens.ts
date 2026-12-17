@@ -4,6 +4,8 @@
 //   project:<slug>:<0|1|2>   the project's sketch / wireframe / final, on its accent colour
 //   img:<url>                any image, cover-fitted under a status bar
 export const SW = 600, SH = 1300;
+// tablet (landscape) screens
+export const TW = 1400, TH = 980;
 
 const ACCENT: Record<string, string> = {
   "dr-nutrition": "#6B2FA0", eshaar: "#3B5BDB", "join-me": "#C8782A", telecare: "#2F6FB0", "trip-tick": "#1D8A7A",
@@ -62,9 +64,39 @@ function thread(c: CanvasRenderingContext2D, pts: number[], w = 4) {
   c.stroke();
 }
 
-export async function drawScreen(key: string, o: Opts): Promise<HTMLCanvasElement> {
-  const cv = document.createElement("canvas"); cv.width = SW; cv.height = SH;
-  const c = cv.getContext("2d")!;
+// a website in a browser window, for the tablet: web:<slug>:<stage> or webimg:<url>
+async function drawWeb(key: string, o: Opts, sc: number): Promise<HTMLCanvasElement> {
+  const cv = document.createElement("canvas"); cv.width = TW * sc; cv.height = TH * sc;
+  const c = cv.getContext("2d")!; c.scale(sc, sc); c.imageSmoothingQuality = "high";
+  const [kind, a, b] = key.split(":");
+  const accent = ACCENT[a] ?? COPPER;
+  c.fillStyle = "#f7f3ee"; c.fillRect(0, 0, TW, TH);
+  // browser bar
+  c.fillStyle = "#ece4d8"; c.fillRect(0, 0, TW, 74);
+  ["#e2786a", "#e8b65c", "#7fbf6a"].forEach((col, i) => { c.fillStyle = col; c.beginPath(); c.arc(40 + i * 30, 37, 9, 0, Math.PI * 2); c.fill(); });
+  rr(c, 380, 18, TW - 760, 38, 19); c.fillStyle = "#f9f6f1"; c.fill();
+  c.fillStyle = "rgba(26,19,16,.55)"; c.font = `500 20px ${o.body}`; c.textAlign = "center"; c.direction = "ltr";
+  c.fillText(kind === "web" ? (o.title || a) : "", TW / 2, 44);
+  const src = kind === "web" ? `/img/station/${a}-${["sketch", "wire", "final"][Number(b) || 0]}.webp` : key.slice(key.indexOf(":") + 1);
+  const img = await loadImg(src);
+  c.save(); c.beginPath(); c.rect(0, 74, TW, TH - 74); c.clip();
+  if (img) cover(c, img, 0, 74, TW, TH - 74, true);
+  c.restore();
+  if (kind === "web") {
+    const stageLabels = o.rtl ? ["سكتش", "وايرفريم", "نهائي"] : ["Sketch", "Wireframe", "Final"];
+    c.save(); c.translate(0, 0);
+    const g = c.createLinearGradient(0, TH - 150, 0, TH); g.addColorStop(0, "rgba(20,12,8,0)"); g.addColorStop(1, "rgba(20,12,8,.55)");
+    c.fillStyle = g; c.fillRect(0, TH - 150, TW, 150);
+    c.restore();
+    c.save(); c.scale(1.1, 1.1); chips(c, o, stageLabels, Number(b) || 0, (TH - 90) / 1.1, accent, "rgba(244,236,225,.8)", INK); c.restore();
+  }
+  return cv;
+}
+
+export async function drawScreen(key: string, o: Opts, sc = 2): Promise<HTMLCanvasElement> {
+  if (key.startsWith("web")) return drawWeb(key, o, sc);
+  const cv = document.createElement("canvas"); cv.width = SW * sc; cv.height = SH * sc;
+  const c = cv.getContext("2d")!; c.scale(sc, sc); c.imageSmoothingQuality = "high";
   const ax = o.rtl ? SW - 58 : 58, align: CanvasTextAlign = o.rtl ? "right" : "left";
   const dir: CanvasDirection = o.rtl ? "rtl" : "ltr";
   const [kind, a, b] = key.split(":");

@@ -23,6 +23,10 @@ export interface Project {
   line: string;
   lineAr: string;
   cover?: string;
+  /** which device the travelling phone becomes for this project (websites and dashboards get a tablet) */
+  device?: "phone" | "tablet";
+  /** a real, full-resolution app screen for the device to show */
+  screen?: string;
   behance?: string;
   caseStudy?: boolean;
   featured?: boolean;
@@ -116,3 +120,14 @@ export const PROJECTS: Project[] = [
 ];
 
 export const getProject = (slug: string) => PROJECTS.find((p) => p.slug === slug);
+
+// real app screens exported at full resolution (public/img/screens)
+const SCREENS: Record<string, string> = {
+  "build-links": "/img/screens/build-links.webp", elva: "/img/screens/elva.webp", hdour: "/img/screens/hdour.webp",
+  "trip-tick": "/img/screens/trip-tick.webp", "louz-and-miyahi": "/img/screens/louz-and-miyahi.webp",
+};
+PROJECTS.forEach((p) => {
+  p.device ??= p.type === "web" ? "tablet" : "phone";
+  p.screen ??= SCREENS[p.slug];
+});
+export const deviceOf = (slug: string) => getProject(slug)?.device ?? "phone";
