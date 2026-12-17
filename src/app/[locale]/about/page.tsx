@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Image from "next/image";
+import Split from "@/components/Split";
 import { dict, type Locale } from "@/lib/i18n";
 import { EXPERIENCE, SKILLS } from "@/lib/site";
 
@@ -15,17 +17,16 @@ export default async function About({ params }: { params: Promise<{ locale: stri
   const ar = locale === "ar";
   return (
     <div className="mx-auto max-w-[1400px] px-5 pt-36 md:px-10 md:pt-44">
-      <h1 className="font-display text-[clamp(52px,10vw,160px)] font-extrabold leading-[.86] tracking-[-.045em]">{t.about.title}</h1>
+      <Split as="h1" text={t.about.title} className="font-display text-[clamp(52px,10vw,160px)] font-extrabold leading-[.86] tracking-[-.045em]" />
       <div className="mt-14 grid gap-12 md:grid-cols-12">
-        {/* Photo frame: the owner's own photo goes here once a large, clean version is supplied. */}
-        <figure className="md:col-span-4">
-          <div className="relative grid aspect-[4/5] place-items-center overflow-hidden rounded-[22px] border border-dashed border-copper/50 bg-paper-2">
-            <span className="font-serif text-[120px] italic leading-none text-copper/70">ma</span>
-            <svg aria-hidden viewBox="0 0 100 125" className="absolute inset-0 size-full" preserveAspectRatio="none">
-              <path d="M-5,100 C25,80 30,30 55,40 S90,10 105,20" fill="none" stroke="#9a4f22" strokeWidth=".5" />
+        <figure className="relative md:col-span-4">
+          <div className="about-photo relative aspect-[4/5] overflow-hidden rounded-[22px] bg-[#ebdfcf]">
+            <svg aria-hidden viewBox="0 0 100 125" className="absolute inset-0 z-0 size-full" preserveAspectRatio="none">
+              <path d="M-5,40 C30,20 70,30 60,55 S10,80 40,95 S95,90 105,70" fill="none" stroke="#9a4f22" strokeWidth=".6" />
             </svg>
+            <Image src="/img/me/about.webp" alt={ar ? "محمد الشامي يحمل دفتر رسم" : "Mhamad Alshame holding a sketchbook"} fill sizes="(min-width: 768px) 30vw, 92vw" className="z-[1] object-contain object-bottom" />
           </div>
-          <figcaption className="kicker mt-3">{t.about.photoNote}</figcaption>
+          <figcaption className="kicker mt-3">{ar ? "دمشق · ٢٠٢٦" : "Damascus · 2026"}</figcaption>
         </figure>
         <div className="md:col-span-7 md:col-start-6">
           <p className="font-serif text-[clamp(28px,3.4vw,48px)] italic leading-[1.1] text-copper">{t.about.lead}</p>

@@ -9,7 +9,9 @@ import { SITE } from "@/lib/site";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import SmoothScroll from "@/components/SmoothScroll";
-import Flowers from "@/components/Flowers";
+import Cursor from "@/components/Cursor";
+import GLStage from "@/components/GLStage";
+import Preloader from "@/components/Preloader";
 
 const syne = Syne({ subsets: ["latin"], weight: ["500", "700", "800"], variable: "--font-syne", display: "swap" });
 const instrument = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["italic", "normal"], variable: "--font-instrument", display: "swap" });
@@ -45,13 +47,16 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const l = locale as Locale;
   return (
     <ViewTransitions>
-      <html lang={l} dir={dir(l)} className={`${syne.variable} ${instrument.variable} ${cairo.variable} ${inter.variable}`}>
+      <html lang={l} dir={dir(l)} suppressHydrationWarning className={`${syne.variable} ${instrument.variable} ${cairo.variable} ${inter.variable}`}>
         <body className="min-h-dvh">
+          <script dangerouslySetInnerHTML={{ __html: "try{if(location.pathname.split('/').length<=2&&!sessionStorage.getItem('pl')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('pl')}catch(e){}" }} />
+          <Preloader name={l === "ar" ? SITE.nameAr : SITE.name} skip={l === "ar" ? "تخطَّ" : "Skip"} />
           <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:bg-ink focus:text-paper focus:px-3 focus:py-2 focus:rounded">
             {l === "ar" ? "انتقل إلى المحتوى" : "Skip to content"}
           </a>
           <SmoothScroll />
-          <Flowers />
+          <Cursor />
+          <GLStage />
           <Nav locale={l} />
           <main id="main" className="relative z-[1]">{children}</main>
           <Footer locale={l} />

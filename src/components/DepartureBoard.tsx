@@ -29,10 +29,13 @@ export default function DepartureBoard({ locale, limit, filters = true }: { loca
     return limit ? r.slice(0, limit) : r;
   }, [type, year, sort, limit, locale]);
 
+  const lastX = useRef(0);
   const move = (e: React.MouseEvent) => {
     const box = listRef.current?.getBoundingClientRect();
     if (!box || !preview.current) return;
-    preview.current.style.transform = `translate(${e.clientX - box.left + 24}px, ${e.clientY - box.top - 110}px)`;
+    const tilt = Math.max(-8, Math.min(8, (e.clientX - lastX.current) * 0.6));
+    lastX.current = e.clientX;
+    preview.current.style.transform = `translate(${e.clientX - box.left + 28}px, ${e.clientY - box.top - 130}px) rotate(${tilt}deg)`;
   };
 
   const status = (p: Project) => (p.caseStudy ? t.status.case : p.behance ? t.status.behance : t.status.archive);
@@ -98,9 +101,9 @@ export default function DepartureBoard({ locale, limit, filters = true }: { loca
         </ul>
         {rows.length === 0 && <p className="py-10 text-muted">{t.none}</p>}
 
-        <div ref={preview} aria-hidden className={`pointer-events-none absolute start-0 top-0 hidden w-[220px] transition-opacity duration-200 md:block ${hover ? "opacity-100" : "opacity-0"}`} style={{ insetInlineStart: 0, left: 0 }}>
+        <div ref={preview} aria-hidden className={`pointer-events-none absolute start-0 top-0 z-10 hidden w-[240px] md:block ${hover ? "opacity-100" : "opacity-0"}`} style={{ insetInlineStart: 0, left: 0, transition: "transform .45s cubic-bezier(.2,.8,.2,1), opacity .25s" }}>
           {hover && (
-            <div className="relative aspect-[4/5] overflow-hidden rounded-2xl shadow-2xl ring-1 ring-ink/10">
+            <div key={hover.slug} className="board-peek relative aspect-[4/5] overflow-hidden rounded-2xl shadow-2xl ring-1 ring-ink/10">
               <ProjectArt p={hover} sizes="220px" locale={locale} />
             </div>
           )}

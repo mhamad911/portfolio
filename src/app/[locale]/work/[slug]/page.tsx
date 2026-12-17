@@ -6,6 +6,8 @@ import { PROJECTS, TYPE_LABELS, getProject } from "@/data/projects";
 import { CASES, getCase } from "@/data/cases";
 import { LOCALES, dict, type Locale } from "@/lib/i18n";
 import ProjectArt from "@/components/ProjectArt";
+import CaseStrip from "@/components/CaseStrip";
+import Split from "@/components/Split";
 
 const STATION_SIZE: Record<string, [number, number]> = {
   "dr-nutrition": [1000, 1393], eshaar: [1000, 1114], "join-me": [1000, 1014], telecare: [1000, 843], "trip-tick": [1000, 843],
@@ -64,7 +66,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ locale
       <header className="mt-8 grid gap-10 md:grid-cols-12 md:items-end">
         <div className="md:col-span-6">
           <p className="kicker">{TYPE_LABELS[p.type][locale]} · {p.years}</p>
-          <h1 className="mt-4 font-display text-[clamp(44px,6.2vw,104px)] font-extrabold leading-[.9] break-words tracking-[-.045em]">{title}</h1>
+          <Split as="h1" text={title} className="mt-4 font-display text-[clamp(44px,6.2vw,104px)] font-extrabold leading-[.9] tracking-[-.045em]" />
           <p className="mt-6 font-serif text-[clamp(26px,3vw,40px)] italic leading-tight text-copper">{c ? L(c.headline) : ar ? p.lineAr : p.line}</p>
           <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-6 text-[14px]">
             {metaRows.map(([k, v]) => (
@@ -116,18 +118,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ locale
             </ol>
           </section>
 
-          <section className="mt-28">
-            <h2 className="kicker">{t.caseStudy.screens}</h2>
-            <div className="mt-8 grid gap-6 md:grid-cols-2 md:gap-8">
-              {c.boards.map((b, i) => (
-                <figure key={b.src} className={i === 0 ? "md:col-span-2 md:mx-auto md:w-2/3" : ""}>
-                  <Image src={b.src} alt={L(b.caption)} width={b.w} height={b.h} sizes="(min-width: 768px) 50vw, 92vw" loading="lazy"
-                    className="h-auto w-full rounded-[18px] ring-1 ring-ink/5" />
-                  <figcaption className="mt-3 text-[14px] text-muted">{L(b.caption)}</figcaption>
-                </figure>
-              ))}
-            </div>
-          </section>
+          <CaseStrip title={t.caseStudy.screens} boards={c.boards.map((b) => ({ src: b.src, w: b.w, h: b.h, caption: L(b.caption) }))} />
 
           <section className="mt-28 grid gap-8 md:grid-cols-12">
             <h2 className="kicker md:col-span-3">{t.caseStudy.result}</h2>
