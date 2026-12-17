@@ -96,6 +96,11 @@ export default function Showcase({ items, labels, locale }: { items: ShowItem[];
 
   return (
     <div ref={root} className="relative" id="work">
+      {/* zoom through: the phone flies to the middle and grows until its screen is the whole page,
+          showing the first project's sketch, which is exactly how the first scene starts */}
+      <div data-phone-scope className="relative h-[135svh]">
+        <div aria-hidden className="sticky top-0 h-[100svh]" data-phone={`project:${items[0].slug}:0`} data-phone-title={items[0].title} data-phone-fill data-phone-r="0,0,0" />
+      </div>
       <header className="mx-auto grid max-w-[1400px] gap-4 px-5 pb-10 pt-28 md:grid-cols-2 md:px-10 md:pb-0 md:pt-40">
         <h2 className="kicker">{labels.title}</h2>
         <p className="max-w-md text-[15px] text-ink-2 md:justify-self-end">{labels.note}</p>
@@ -105,9 +110,9 @@ export default function Showcase({ items, labels, locale }: { items: ShowItem[];
         const flip = i % 2 === 1;
         return (
           <section key={s.slug} data-show data-stage="sketch" aria-labelledby={`show-${s.slug}`}
-            className="show relative isolate overflow-hidden md:h-[100svh]" style={{ ["--accent" as string]: s.accent }}>
+            className="show relative isolate overflow-hidden md:h-[100svh]" style={{ ["--accent" as string]: s.accent, background: `color-mix(in srgb, ${s.accent} 7%, var(--color-paper))` }}>
             {/* huge outlined project name, two rows drifting apart */}
-            <div aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 z-0 hidden -translate-y-1/2 select-none md:block">
+            <div aria-hidden className="vel-skew pointer-events-none absolute inset-x-0 top-1/2 z-0 hidden -translate-y-1/2 select-none md:block">
               <div data-row1 className="show-marquee">{Array(4).fill(s.title).join(" · ")}</div>
               <div data-row2 className="show-marquee show-marquee-fill">{Array(4).fill(s.title).join(" · ")}</div>
             </div>
@@ -122,12 +127,9 @@ export default function Showcase({ items, labels, locale }: { items: ShowItem[];
 
             <div className="relative z-[2] mx-auto grid h-full max-w-[1400px] items-center gap-10 px-5 py-14 md:grid-cols-12 md:px-10 md:py-0">
               <div data-media-wrap className={`relative md:col-span-5 ${flip ? "md:order-2 md:col-start-8" : "md:col-start-2"}`}>
-                {s.boards.slice(0, 2).map((b, k) => (
-                  <div key={b} data-board aria-hidden
-                    className={`absolute z-0 hidden w-[15vw] max-w-[230px] overflow-hidden rounded-xl shadow-xl ring-1 ring-ink/10 md:block ${k === 0 ? (flip ? "-end-[9vw] -top-[6vh]" : "-start-[9vw] -top-[6vh]") : (flip ? "-start-[7vw] -bottom-[8vh]" : "-end-[7vw] -bottom-[8vh]")}`}>
-                    <Image src={b} alt="" width={460} height={560} sizes="230px" className="h-auto w-full" />
-                  </div>
-                ))}
+                <div aria-hidden data-phone={`project:${s.slug}`} data-phone-title={s.title} data-phone-s=".5" data-phone-sm=".3"
+                  data-phone-r={flip ? "2,24,5" : "2,-24,-5"} data-phone-spin
+                  className={`absolute -bottom-8 end-0 z-[2] h-[30svh] w-[24vw] md:bottom-[3%] md:h-[50svh] md:w-[12vw] ${flip ? "md:-end-[1vw]" : "md:end-auto md:-start-[6vw]"}`} />
                 <Link href={s.href} onClick={(e) => open(e, s.href, s.slug)} data-cursor={labels.open} aria-label={`${s.title}: ${s.cta}`} className="relative z-[1] block">
                   <div data-media={s.slug}
                     data-gl={`/img/station/${s.slug}-final.webp`} data-gl-sketch={`/img/station/${s.slug}-sketch.webp`} data-gl-wire={`/img/station/${s.slug}-wire.webp`}

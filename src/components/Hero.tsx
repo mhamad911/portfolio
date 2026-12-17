@@ -152,6 +152,10 @@ export default function Hero({ t, locale }: { t: T; locale: "en" | "ar" }) {
         <path ref={front} pathLength={1} mask="url(#front-half)" fill="none" stroke="#9a4f22" strokeWidth="2.2" strokeLinecap="round" />
       </svg>
 
+      {/* first stop of the travelling phone (drawn by PhoneStage) */}
+      <div aria-hidden className="hero-phone" data-phone="hero" data-phone-s=".46" data-phone-sm=".25" data-phone-r="4,-26,7"
+        data-phone-t1={t.name} data-phone-t2={locale === "ar" ? "مصمم منتجات وواجهات" : "Product & UI/UX designer"} />
+
       {/* copy */}
       <div data-hero-copy className="hero-copy relative z-[4] mx-auto flex min-h-[100svh] max-w-[1400px] flex-col justify-end px-5 pb-10 md:px-10 md:pb-14">
         <div className="max-w-[440px]">

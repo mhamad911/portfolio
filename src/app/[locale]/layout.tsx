@@ -11,6 +11,7 @@ import Footer from "@/components/Footer";
 import SmoothScroll from "@/components/SmoothScroll";
 import Cursor from "@/components/Cursor";
 import GLStage from "@/components/GLStage";
+import PhoneStage from "@/components/PhoneStage";
 import Preloader from "@/components/Preloader";
 
 const syne = Syne({ subsets: ["latin"], weight: ["500", "700", "800"], variable: "--font-syne", display: "swap" });
@@ -57,6 +58,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           <SmoothScroll />
           <Cursor />
           <GLStage />
+          <PhoneStage />
           <Nav locale={l} />
           <main id="main" className="relative z-[1]">{children}</main>
           <Footer locale={l} />

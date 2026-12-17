@@ -3,6 +3,8 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Link } from "next-view-transitions";
 import { PROJECTS, TYPE_LABELS, getProject } from "@/data/projects";
+
+const STATIONS = ["dr-nutrition", "eshaar", "join-me", "telecare", "trip-tick"];
 import { CASES, getCase } from "@/data/cases";
 import { LOCALES, dict, type Locale } from "@/lib/i18n";
 import ProjectArt from "@/components/ProjectArt";
@@ -63,7 +65,11 @@ export default async function ProjectPage({ params }: { params: Promise<{ locale
     <article className="mx-auto max-w-[1400px] px-5 pt-32 md:px-10 md:pt-40">
       <Link href={`/${locale}/work`} className="kicker link-u">← {t.caseStudy.back}</Link>
 
-      <header className="mt-8 grid gap-10 md:grid-cols-12 md:items-end">
+      <header className="relative mt-8 grid gap-10 md:grid-cols-12 md:items-end">
+        {(STATIONS.includes(p.slug) || p.cover) && (
+          <div aria-hidden className="absolute end-0 top-0 z-[2] h-[24svh] w-[20vw] md:end-[44%] md:top-auto md:-bottom-[4svh] md:h-[40svh] md:w-[8vw]"
+            data-phone={STATIONS.includes(p.slug) ? `project:${p.slug}:2` : `img:${p.cover}`} data-phone-title={title} data-phone-s=".42" data-phone-sm=".22" data-phone-r="2,-24,-4" data-phone-spin />
+        )}
         <div className="md:col-span-6">
           <p className="kicker">{TYPE_LABELS[p.type][locale]} · {p.years}</p>
           <Split as="h1" text={title} className="mt-4 font-display text-[clamp(44px,6.2vw,104px)] font-extrabold leading-[.9] tracking-[-.045em]" />

@@ -1,7 +1,7 @@
 import { Link } from "next-view-transitions";
 import Hero from "@/components/Hero";
 import Showcase, { type ShowItem } from "@/components/Showcase";
-import Ring3D from "@/components/Ring3D";
+import ArchiveGallery, { type Card } from "@/components/ArchiveGallery";
 import DepartureBoard from "@/components/DepartureBoard";
 import Split from "@/components/Split";
 import { PROJECTS, getProject } from "@/data/projects";
@@ -34,8 +34,14 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     };
   });
 
+  // the archive line: real covers of other projects, woven with boards from the case studies
   const featured = new Set(FEATURED.map((s) => s.slug));
-  const ring = PROJECTS.filter((p) => !featured.has(p.slug) && p.cover).concat(PROJECTS.filter((p) => !featured.has(p.slug) && !p.cover)).slice(0, 14);
+  const name = (slug: string) => { const p = getProject(slug)!; return ar && p.titleAr ? p.titleAr : p.title; };
+  const covers: Card[] = PROJECTS.filter((p) => !featured.has(p.slug) && p.cover).map((p) => ({ src: p.cover!, title: ar && p.titleAr ? p.titleAr : p.title, kind: ar ? "شاشة" : "Screen", href: `/${locale}/work/${p.slug}` }));
+  const boards: Card[] = ([["dr-nutrition", "03"], ["eshaar", "02"], ["join-me", "07"], ["dr-nutrition", "10"], ["eshaar", "06"], ["join-me", "08"], ["dr-nutrition", "07"], ["eshaar", "04"]] as const)
+    .map(([slug, n]) => ({ src: `/img/case/${slug}/board-${n}.webp`, title: name(slug), kind: ar ? "لوحة" : "Board", href: `/${locale}/work/${slug}` }));
+  const cards: Card[] = [];
+  for (let i = 0; i < Math.max(covers.length, boards.length); i++) { if (covers[i]) cards.push(covers[i]); if (boards[i]) cards.push(boards[i]); }
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -61,18 +67,24 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <Hero t={t.hero} locale={locale} />
 
-      <section className="mx-auto max-w-[1400px] px-5 pt-28 md:px-10 md:pt-44">
+      <section className="relative mx-auto max-w-[1400px] px-5 pt-28 md:px-10 md:pt-44">
+        <div aria-hidden className="relative h-[36svh] md:absolute md:inset-y-0 md:end-[6vw] md:top-44 md:h-auto md:w-[16vw]">
+          <div className="absolute inset-0" data-phone="statement" data-phone-s=".5" data-phone-sm=".3" data-phone-r="4,-30,-6" data-phone-spin
+            data-phone-t1={ar ? "من أول خط بالقلم إلى الشاشة التي تفتحها كل يوم." : "From the first pencil line to the screen you open every day."} />
+        </div>
         <Split as="p" text={statement}
-          className="max-w-[1100px] font-display text-[clamp(30px,4.4vw,68px)] font-bold leading-[1.04] tracking-[-.03em] [&_.split-w:nth-child(n+1)]:text-ink" />
+          className="max-w-[1100px] md:max-w-[68%] font-display text-[clamp(30px,4.4vw,68px)] font-bold leading-[1.04] tracking-[-.03em] [&_.split-w:nth-child(n+1)]:text-ink" />
         <p className="mt-10 max-w-md text-[17px] leading-relaxed text-ink-2 md:ms-[42%]">{t.hero.intro}</p>
       </section>
 
       <Showcase items={items} locale={locale}
         labels={{ ...t.stages, open: ar ? "افتح" : "Open", title: t.journey.title, note: t.journey.note }} />
 
-      <Ring3D items={ring} locale={locale} title={t.ring.title} hint={ar ? "مرّر ليدور" : "Scroll to turn"} />
+      <ArchiveGallery cards={cards} locale={locale} title={t.ring.title} hint={ar ? "مرّر للتنقل" : "Scroll to travel"} />
 
-      <section id="index" aria-labelledby="board-title" className="mx-auto max-w-[1400px] scroll-mt-24 px-5 pt-24 md:px-10 md:pt-36">
+      <section id="index" aria-labelledby="board-title" className="relative mx-auto max-w-[1400px] scroll-mt-24 px-5 pt-24 md:px-10 md:pt-36">
+        <div aria-hidden className="absolute end-5 top-6 h-[22svh] w-[18vw] md:end-[30%] md:top-16 md:h-[30svh] md:w-[8vw]" data-phone="index" data-phone-s=".3" data-phone-sm=".18" data-phone-r="10,-30,10" data-phone-spin
+          data-phone-t1={ar ? "الأعمال" : "Work"} data-phone-t2={t.board.count(PROJECTS.length)} />
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
             <Split as="h2" text={t.board.title} className="font-display text-[clamp(44px,7vw,120px)] font-extrabold leading-[.9] tracking-[-.045em]" />

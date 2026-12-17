@@ -7,24 +7,33 @@ import type * as THREE from "three";
 // copper line, bulges softly under the cursor, and ripples when it opens. Loaded only on desktop with motion
 // allowed; everywhere else the plain <img> layers stay visible.
 const VERT = /* glsl */ `
-uniform float uVel; uniform float uOpen;
-varying vec2 vUv;
+uniform float uVel; uniform float uOpen; uniform float uCurve; uniform vec2 uRes;
+varying vec2 vUv; varying float vNx;
 void main(){
   vUv = uv;
   vec3 p = position;
   // a gentle bend with scroll speed, and a wave when the project opens
-  p.y += sin(uv.x * 3.14159) * uVel * 0.06;
+  p.y += sin(uv.x * 3.14159) * uVel * 0.06 * (1.0 - uCurve);
   float d = distance(uv, vec2(.5));
   p.z += sin(d * 18.0 - uOpen * 10.0) * uOpen * (1.0 - uOpen) * 0.12;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  vec4 w = modelMatrix * vec4(p, 1.0);
+  // curved gallery: cards shrink and dip toward the edges like a wrap-around screen, and lean with speed
+  float nx = (w.x - uRes.x * .5) / (uRes.x * .5);
+  vNx = nx;
+  float cy = -uRes.y * .5;
+  w.y = cy + (w.y - cy) * (1.0 - .16 * nx * nx * uCurve);
+  w.y -= nx * nx * uRes.y * .06 * uCurve;
+  w.x += (uv.y - .5) * uVel * uRes.y * .05 * uCurve;
+  w.y += sin(uv.x * 3.14159) * uVel * uRes.y * .025 * uCurve;
+  gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
 const FRAG = /* glsl */ `
 precision highp float;
 uniform sampler2D tA; uniform sampler2D tB; uniform sampler2D tC;
 uniform vec2 uCover; uniform float uP; uniform float uHover; uniform vec2 uMouse; uniform float uOpen; uniform float uVel;
-uniform float uRtl;
-varying vec2 vUv;
+uniform float uRtl; uniform float uCurve;
+varying vec2 vUv; varying float vNx;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
@@ -37,7 +46,7 @@ void main(){
   float d = distance(vUv, vec2(.5));
   uv += normalize(vUv - .5 + 1e-4) * sin(d * 30.0 - uOpen * 14.0) * uOpen * (1.0 - uOpen) * 0.03;
   vec2 cuv = (uv - .5) * uCover + .5;
-  float rs = uVel * 0.004;
+  float rs = uVel * (0.004 + 0.014 * uCurve);
   vec4 a = texture2D(tA, cuv);
   vec4 b = texture2D(tB, cuv);
   vec4 c = vec4(texture2D(tC, cuv + vec2(rs,0)).r, texture2D(tC, cuv).g, texture2D(tC, cuv - vec2(rs,0)).b, 1.);
@@ -53,6 +62,10 @@ void main(){
   float line = (1. - smoothstep(0.0, 0.006, abs(edge - p2))) * step(0.001, p2) * step(p2, 1.08);
   line += (1. - smoothstep(0.0, 0.004, abs(edge - p1))) * step(0.001, p1) * step(p1, 1.08) * (1. - m2) * .7;
   col.rgb = mix(col.rgb, vec3(0.604, 0.31, 0.133), clamp(line, 0., 1.));
+  // curved gallery: colour only in the middle, warm grey toward the edges
+  float gray = smoothstep(.12, .85, abs(vNx)) * uCurve;
+  float l = dot(col.rgb, vec3(.299, .587, .114));
+  col.rgb = mix(col.rgb, vec3(l) * vec3(1.04, .98, .9), gray * .92) * (1. - gray * .25);
   gl_FragColor = col;
 }`;
 
@@ -81,6 +94,7 @@ export default function GLStage() {
       const geo = new THREE.PlaneGeometry(1, 1, 32, 32);
       const loader = new THREE.TextureLoader();
       const rtl = document.documentElement.dir === "rtl" ? 1 : 0;
+      const res = new THREE.Vector2(1, 1);
 
       type Item = { el: HTMLElement; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; hover: number; ht: number; mx: number; my: number; ready: boolean; aspect: number };
       const items = new Map<HTMLElement, Item>();
@@ -100,6 +114,7 @@ export default function GLStage() {
             tA: { value: null }, tB: { value: null }, tC: { value: null }, uCover: { value: new THREE.Vector2(1, 1) },
             uP: { value: el.dataset.glSketch ? 0 : 1 }, uHover: { value: 0 }, uMouse: { value: new THREE.Vector2(.5, .5) },
             uOpen: { value: 0 }, uVel: { value: 0 }, uRtl: { value: rtl },
+            uCurve: { value: el.hasAttribute("data-gl-curve") ? 1 : 0 }, uRes: { value: res },
           },
         });
         const mesh = new THREE.Mesh(geo, mat);
@@ -147,6 +162,7 @@ export default function GLStage() {
       const size = () => {
         W = window.innerWidth; H = window.innerHeight;
         renderer.setSize(W, H, false);
+        res.set(W, H);
         cam.left = 0; cam.right = W; cam.top = 0; cam.bottom = -H; cam.updateProjectionMatrix();
       };
       size();
@@ -159,7 +175,7 @@ export default function GLStage() {
         lastY = y;
         items.forEach((it) => {
           const r = it.el.getBoundingClientRect();
-          const vis = it.ready && it.el.classList.contains("gl-on") && r.bottom > -50 && r.top < H + 50 && r.width > 2;
+          const vis = it.ready && it.el.classList.contains("gl-on") && r.bottom > -50 && r.top < H + 50 && r.right > -200 && r.left < W + 200 && r.width > 2;
           it.mesh.visible = vis;
           if (!vis) return;
           it.mesh.position.set(r.left + r.width / 2, -(r.top + r.height / 2), 0);

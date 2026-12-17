@@ -18,8 +18,10 @@ export default async function About({ params }: { params: Promise<{ locale: stri
   return (
     <div className="mx-auto max-w-[1400px] px-5 pt-36 md:px-10 md:pt-44">
       <Split as="h1" text={t.about.title} className="font-display text-[clamp(52px,10vw,160px)] font-extrabold leading-[.86] tracking-[-.045em]" />
-      <div className="mt-14 grid gap-12 md:grid-cols-12">
+      <div data-phone-scope className="mt-14 grid gap-12 md:grid-cols-12">
         <figure className="relative md:col-span-4">
+          <div aria-hidden className="absolute -end-2 top-[8%] z-[2] h-[26svh] w-[18vw] md:-end-[5vw] md:h-[42svh] md:w-[8vw]" data-phone="hero" data-phone-s=".42" data-phone-sm=".24" data-phone-r="4,-28,8" data-phone-spin
+            data-phone-t1={ar ? "محمد الشامي" : "Mhamad Alshame"} data-phone-t2={ar ? "مصمم منتجات وواجهات" : "Product & UI/UX designer"} />
           <div className="about-photo relative aspect-[4/5] overflow-hidden rounded-[22px] bg-[#ebdfcf]">
             <svg aria-hidden viewBox="0 0 100 125" className="absolute inset-0 z-0 size-full" preserveAspectRatio="none">
               <path d="M-5,40 C30,20 70,30 60,55 S10,80 40,95 S95,90 105,70" fill="none" stroke="#9a4f22" strokeWidth=".6" />

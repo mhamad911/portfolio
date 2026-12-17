@@ -158,3 +158,23 @@ html[data-hero="2"] .hero-in .hero-echoes, html[data-hero="3"] .hero-in .hero-ec
   html[data-hero="3"] .hero-copy { transition: none; }
   html[data-hero="3"] .hero-photo { transition-delay: .6s; }
 }
+
+/* v3: the travelling phone */
+.phone-stage { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 6; pointer-events: none; }
+[data-phone] { pointer-events: none; }
+.has-phone [data-phone-follow][data-active="1"] > * { visibility: hidden; }
+.vel-skew { transform: skewX(calc(var(--vel, 0) * -12deg)); will-change: transform; }
+.hero-phone { position: absolute; inset-inline-end: 3vw; top: 30svh; width: 22vw; height: 26svh; }
+@media (min-width: 768px) {
+  .hero-phone { inset-inline-end: auto; inset-inline-start: 36vw; top: 49svh; width: 12vw; height: 42svh; }
+  html[dir="rtl"] .hero-phone { inset-inline-start: 40vw; top: 52svh; }
+  html[data-hero="2"] .hero-phone, html[data-hero="3"] .hero-phone { inset-inline-start: auto; inset-inline-end: 9vw; top: 40svh; }
+}
+/* v3: archive gallery */
+.archive { border-radius: 36px 36px 0 0; }
+.archive-giant { font-family: var(--font-display); font-weight: 800; font-size: 19vw; line-height: 1; letter-spacing: -.05em; color: transparent; -webkit-text-stroke: 1px rgb(244 236 225 / .13); }
+.archive-cap { opacity: .35; transition: opacity .5s; }
+.archive-card.is-mid .archive-cap { opacity: 1; }
+@media (max-width: 899px) { .archive-cap { opacity: 1; } }
+.card-reveal { position: fixed; z-index: 40; overflow: hidden; border-radius: 18px; pointer-events: none; }
+.card-reveal img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
