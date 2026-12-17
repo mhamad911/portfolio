@@ -40,6 +40,7 @@ export default function CaseStrip({ boards, title }: { boards: Board[]; title: s
   }, []);
 
   return (
+    <div>
     <section ref={root} className="case-strip relative mx-[calc(50%-50vw)] mt-28 overflow-hidden md:flex md:h-[100svh] md:flex-col md:justify-center">
       <h2 className="kicker mx-auto w-full max-w-[1400px] px-5 md:px-10">{title} <span className="text-copper">({boards.length})</span></h2>
       <div ref={track} className="mt-8 grid gap-8 px-5 md:flex md:w-max md:items-center md:gap-14 md:px-10">
@@ -53,5 +54,6 @@ export default function CaseStrip({ boards, title }: { boards: Board[]; title: s
         ))}
       </div>
     </section>
+    </div>
   );
 }

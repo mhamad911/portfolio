@@ -20,7 +20,11 @@ export default function Cursor() {
     const onMove = (e: PointerEvent) => {
       x = e.clientX; y = e.clientY;
       if (!shown) { shown = true; rx = x; ry = y; dot.current!.style.opacity = ring.current!.style.opacity = "1"; }
-      const t = e.target as HTMLElement | null;
+      hover(e.target as HTMLElement | null);
+    };
+    // what is under the pointer; also re-checked from the frame loop, so the label clears when the page
+    // changes or scrolls underneath a still mouse
+    const hover = (t: HTMLElement | null) => {
       const c = t?.closest<HTMLElement>("[data-cursor]");
       const link = t?.closest("a,button,select,label,[role=button]");
       bigT = c ? 1 : link ? 0.35 : 0;
@@ -36,8 +40,10 @@ export default function Cursor() {
     const onDown = () => ring.current!.classList.add("is-down");
     const onUp = () => ring.current!.classList.remove("is-down");
 
+    let tick = 0;
     const loop = () => {
       raf = requestAnimationFrame(loop);
+      if (shown && ++tick % 8 === 0) hover(document.elementFromPoint(x, y) as HTMLElement | null);
       const k = reduce ? 1 : 0.18;
       rx += (x - rx) * k; ry += (y - ry) * k; big += (bigT - big) * 0.15;
       dot.current!.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(${1 - big})`;

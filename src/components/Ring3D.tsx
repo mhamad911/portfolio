@@ -48,7 +48,7 @@ export default function Ring3D({ items, locale, title, hint }: { items: Project[
   }, [n]);
 
   return (
-    <>
+    <div>
       <section ref={root} aria-labelledby="ring3d-title" className="ring3d relative hidden h-[100svh] overflow-hidden md:block motion-reduce:!hidden">
         <div className="mx-auto flex max-w-[1400px] items-end justify-between px-10 pt-28">
           <h2 id="ring3d-title" className="font-display text-[clamp(36px,4.4vw,64px)] font-extrabold leading-none tracking-[-.03em]">{title}</h2>
@@ -80,6 +80,6 @@ export default function Ring3D({ items, locale, title, hint }: { items: Project[
       <div className="md:hidden motion-reduce:!block">
         <RingCarousel items={items} locale={locale} title={title} hint={hint} />
       </div>
-    </>
+    </div>
   );
 }

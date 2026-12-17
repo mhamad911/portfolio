@@ -7,8 +7,12 @@ import { scalePath } from "@/lib/thread";
 
 type T = { kicker: string; name: string; verb: string; rest: string; intro: string; status: string; skip: string; scroll: string };
 
-// Hero: the name set huge behind the cut-out portrait, and the copper thread wrapped around him once
-// (back half behind the photo, front half over it) before it runs down into the work.
+// Hero, three versions to compare (?hero=1|2|3, set on <html data-hero> by an inline script before paint):
+// 1 "Orbit"   – portrait at the side, name huge behind him, the copper thread wrapped once around him.
+// 2 "Drawn"   – portrait centred, starts as a pencil sketch and a copper line paints it into the photo;
+//               outlined echoes of the name follow the cursor; scrolling away turns him back into a sketch.
+// 3 "Stage"   – pinned scroll scene: the name fills the screen, splits open, he grows out of the middle
+//               from sketch to photo while the thread spirals around him, then the copy arrives.
 export default function Hero({ t, locale }: { t: T; locale: "en" | "ar" }) {
   const root = useRef<HTMLElement>(null);
   const back = useRef<SVGPathElement>(null);
@@ -19,49 +23,77 @@ export default function Hero({ t, locale }: { t: T; locale: "en" | "ar" }) {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
     const el = root.current!;
+    const html = document.documentElement;
+    const v = html.dataset.hero === "2" ? 2 : html.dataset.hero === "3" ? 3 : 1;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    const rtl = document.documentElement.dir === "rtl";
+    const rtl = html.dir === "rtl";
     const mobile = window.innerWidth < 768;
+    const staged = v === 3 && !mobile && !reduce;
+    const drawn = v === 2 || (v === 3 && !staged);
+    const setRev = (r: number) => el.style.setProperty("--rev", r.toFixed(4));
+    setRev(v === 1 || reduce ? 1 : 0);
 
     // orbit around the waist; numbers are in a 100x100 box stretched over the hero
-    let mx = 0, my = 0, cx = 0, cy = 0;
+    let mx = 0, my = 0, cx = 0, cy = 0, spin = 0;
     const geom = () => {
-      const ox = mobile ? 50 : rtl ? 26 : 74;
-      const oy = mobile ? 45 : 66;
-      const rx = (mobile ? 30 : 17) + cx * 2.5, ry = (mobile ? 3 : 5.5) + cy * 1.5;
+      const ox = mobile || v > 1 ? 50 : rtl ? 26 : 74;
+      const oy = mobile ? 45 : v > 1 ? 62 : 66;
+      const rx = (mobile ? 30 : v > 1 ? 21 : 17) + cx * 2.5 + spin * 3, ry = (mobile ? 3 : 5.5) + cy * 1.5 + spin * 2;
       const sx = rtl ? 102 : -2;
       const d =
         `M${sx},${mobile ? 44 : 30} C${rtl ? 80 : 20},${oy - 30} ${ox + (rtl ? rx + 10 : -rx - 10)},${oy - 14} ${ox - rx},${oy} ` +
         `A${rx},${ry} 0 0 1 ${ox + rx},${oy} A${rx},${ry} 0 0 1 ${ox - rx},${oy} ` +
         `A${rx},${ry} 0 0 1 ${ox + rx * 0.2},${oy - ry} C${ox + rx},${oy - ry * 0.5} ${mobile ? 90 : ox + 4},${oy + 18} ${mobile ? 96 : ox + 2},104`;
       const r = el.getBoundingClientRect();
-      const sd = scalePath(d, r.width, r.height);
+      const sd = scalePath(d, r.width, Math.min(r.height, window.innerHeight));
       back.current!.setAttribute("d", sd);
       front.current!.setAttribute("d", sd);
-      const mk = el.querySelector("#front-half rect");
-      mk?.setAttribute("y", String((oy / 100) * r.height - 1));
+      el.querySelector("#front-half rect")?.setAttribute("y", String((oy / 100) * Math.min(r.height, window.innerHeight) - 1));
     };
     geom();
     const ro = new ResizeObserver(() => geom());
     ro.observe(el);
 
+    const paths = [back.current, front.current];
     const ctx = gsap.context(() => {
-      if (reduce) { el.classList.add("hero-in"); gsap.set([back.current, front.current], { strokeDashoffset: 0 }); return; }
-      gsap.set([back.current, front.current], { strokeDasharray: 1, strokeDashoffset: 1 });
+      if (reduce) { el.classList.add("hero-in"); gsap.set(paths, { strokeDashoffset: 0 }); return; }
+      gsap.set(paths, { strokeDasharray: 1, strokeDashoffset: 1 });
+      const rev = { r: v === 1 ? 1 : 0 };
       const intro = () => {
         el.classList.add("hero-in");
-        gsap.to([back.current, front.current], { strokeDashoffset: 0, duration: 2.2, ease: "power2.inOut", delay: 0.35 });
+        if (staged) { gsap.to(paths, { strokeDashoffset: 0.78, duration: 1.6, ease: "power2.out", delay: 0.4 }); return; }
+        gsap.to(paths, { strokeDashoffset: 0, duration: 2.2, ease: "power2.inOut", delay: 0.35 });
+        if (drawn) gsap.to(rev, { r: 1, duration: 2.4, ease: "power2.inOut", delay: 0.6, onUpdate: () => setRev(rev.r) });
       };
-      if (document.documentElement.classList.contains("pl")) window.addEventListener("intro:start", intro, { once: true });
+      if (html.classList.contains("pl")) window.addEventListener("intro:start", intro, { once: true });
       else intro();
 
-      // parallax: the two name lines slide apart, the portrait sinks a little slower than the page
-      const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: "top top", end: "bottom top", scrub: 0.6 } });
-      tl.to("[data-l1]", { xPercent: rtl ? 10 : -10, ease: "none" }, 0)
-        .to("[data-l2]", { xPercent: rtl ? -10 : 10, ease: "none" }, 0)
-        .to("[data-photo]", { yPercent: 10, scale: 0.96, ease: "none" }, 0)
-        .to("[data-hero-copy]", { yPercent: -30, opacity: 0, ease: "none" }, 0);
+      if (staged) {
+        // pinned stage: the name splits, he grows out of the middle and is painted in, the thread spirals
+        const st = { r: 0 };
+        const tl = gsap.timeline({
+          scrollTrigger: { trigger: el, start: "top top", end: "+=140%", pin: true, scrub: 0.8, anticipatePin: 1 },
+        });
+        tl.fromTo("[data-photo]", { scale: 0.52, yPercent: 4 }, { scale: 1, yPercent: 0, ease: "power2.inOut", duration: 1 }, 0)
+          .to(st, { r: 1, ease: "none", duration: 0.75, onUpdate: () => setRev(st.r) }, 0.15)
+          .to("[data-l1]", { xPercent: rtl ? 34 : -34, ease: "power2.in", duration: 0.9 }, 0.05)
+          .to("[data-l2]", { xPercent: rtl ? -34 : 34, ease: "power2.in", duration: 0.9 }, 0.05)
+          .to("[data-echo]", { scale: (i) => 1.25 + i * 0.22, opacity: 0, ease: "power1.in", duration: 0.8, stagger: 0.04 }, 0)
+          .to(paths, { strokeDashoffset: 0, ease: "none", duration: 0.85 }, 0.1)
+          .to({}, { duration: 1, onUpdate() { spin = Math.sin(this.progress() * Math.PI) * 1.4; } }, 0)
+          .fromTo("[data-hero-copy]", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.3 }, 0.78);
+      } else {
+        // parallax as the hero leaves; version 2 also fades him back into the sketch
+        const st = { r: 1 };
+        const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: "top top", end: "bottom top", scrub: 0.6 } });
+        tl.to("[data-l1]", { xPercent: rtl ? 10 : -10, ease: "none" }, 0)
+          .to("[data-l2]", { xPercent: rtl ? -10 : 10, ease: "none" }, 0)
+          .to("[data-photo]", { yPercent: 10, scale: 0.96, ease: "none" }, 0)
+          .to("[data-echo]", { yPercent: (i) => -18 * (i + 1), opacity: 0, ease: "none" }, 0)
+          .to("[data-hero-copy]", { yPercent: -30, opacity: 0, ease: "none" }, 0);
+        if (drawn) tl.to(st, { r: 0.25, ease: "none", onStart: () => { st.r = 1; }, onUpdate: () => setRev(st.r) }, 0.15);
+      }
     }, el);
 
     let raf = 0;
@@ -76,9 +108,21 @@ export default function Hero({ t, locale }: { t: T; locale: "en" | "ar" }) {
     return () => { cancelAnimationFrame(raf); ro.disconnect(); window.removeEventListener("pointermove", onMove); ctx.revert(); };
   }, []);
 
-  const svgCls = "pointer-events-none absolute inset-0 size-full overflow-visible";
+  const svgCls = "pointer-events-none absolute inset-x-0 top-0 h-[100svh] w-full overflow-visible";
+  const alt = locale === "ar" ? "محمد الشامي" : "Mhamad Alshame";
   return (
+    <div>
     <section ref={root} className="hero relative isolate min-h-[100svh] overflow-hidden" aria-labelledby="hero-name">
+      {/* outlined echoes of the name (versions 2 and 3) */}
+      <div aria-hidden className="hero-echoes hero-name pointer-events-none absolute inset-x-0 top-[13svh] z-0 select-none text-center font-display font-extrabold leading-[.82] md:top-[16svh]">
+        {[0, 1, 2].map((i) => (
+          <div key={i} data-echo className="hero-echo absolute inset-x-0 top-0" style={{ ["--k" as string]: (i + 1) * 16 }}>
+            <span className="block">{first}</span>
+            <span className="block">{second}</span>
+          </div>
+        ))}
+      </div>
+
       {/* giant name */}
       <h1 id="hero-name" className="hero-name pointer-events-none absolute inset-x-0 top-[13svh] z-0 select-none text-center font-display font-extrabold leading-[.82] md:top-[16svh]">
         <span data-l1 className="hero-line block"><span>{first}</span></span>
@@ -91,7 +135,11 @@ export default function Hero({ t, locale }: { t: T; locale: "en" | "ar" }) {
 
       <div className="hero-photo absolute bottom-[37svh] z-[2] h-[40svh] w-[min(70vw,360px)] start-1/2 -translate-x-1/2 rtl:translate-x-1/2 md:bottom-0 md:h-[86svh] md:w-[min(40vw,560px)] md:start-auto md:end-[5vw] md:translate-x-0 rtl:md:translate-x-0">
         <div data-photo className="absolute inset-0 origin-bottom" style={{ translate: "calc(var(--px, 0) * -14px) calc(var(--py, 0) * -8px)" }}>
-          <Image src="/img/me/hero.webp" alt={locale === "ar" ? "محمد الشامي" : "Mhamad Alshame"} fill priority sizes="(min-width: 768px) 46vw, 86vw" className="object-contain object-bottom" />
+          <Image src="/img/me/hero-sketch.webp" alt="" aria-hidden fill sizes="(min-width: 768px) 40vw, 70vw" className="hero-sketch object-contain object-bottom" />
+          <div className="hero-final absolute inset-0">
+            <Image src="/img/me/hero.webp" alt={alt} fill priority sizes="(min-width: 768px) 40vw, 70vw" className="object-contain object-bottom" />
+          </div>
+          <span aria-hidden className="hero-revline" />
         </div>
       </div>
 
@@ -124,5 +172,6 @@ export default function Hero({ t, locale }: { t: T; locale: "en" | "ar" }) {
         <p className="kicker absolute bottom-10 end-5 hidden md:end-10 md:block">{t.scroll} ↓</p>
       </div>
     </section>
+    </div>
   );
 }
