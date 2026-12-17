@@ -38,7 +38,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const featured = new Set(FEATURED.map((s) => s.slug));
   const name = (slug: string) => { const p = getProject(slug)!; return ar && p.titleAr ? p.titleAr : p.title; };
   const covers: Card[] = PROJECTS.filter((p) => !featured.has(p.slug) && p.cover).map((p) => ({ src: p.cover!, title: ar && p.titleAr ? p.titleAr : p.title, kind: ar ? "شاشة" : "Screen", href: `/${locale}/work/${p.slug}` }));
-  const boards: Card[] = ([["dr-nutrition", "03"], ["eshaar", "02"], ["join-me", "07"], ["dr-nutrition", "10"], ["eshaar", "06"], ["join-me", "08"], ["dr-nutrition", "07"], ["eshaar", "04"]] as const)
+  const boards: Card[] = ([["dr-nutrition", "03"], ["eshaar", "02"], ["join-me", "07"], ["dr-nutrition", "10"], ["eshaar", "06"], ["join-me", "08"], ["dr-nutrition", "07"], ["eshaar", "04"], ["maatouk-group", "03"], ["maatouk-group", "07"]] as const)
     .map(([slug, n]) => ({ src: `/img/case/${slug}/board-${n}.webp`, title: name(slug), kind: ar ? "لوحة" : "Board", href: `/${locale}/work/${slug}` }));
   const cards: Card[] = [];
   for (let i = 0; i < Math.max(covers.length, boards.length); i++) { if (covers[i]) cards.push(covers[i]); if (boards[i]) cards.push(boards[i]); }

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 
-// First visit of a session only: a counter runs to 100 while the name rises in, then the paper lifts
+// Every fresh load of the home page: a counter runs to 100 while the name rises in, then the paper lifts
 // away like a page. "Skip" ends it at once. The <html class="pl"> gate is set by an inline script before
 // paint, so returning visitors and reduced-motion users never see it; a CSS fallback hides it after 5s.
 export default function Preloader({ name, skip }: { name: string; skip: string }) {
@@ -12,7 +12,6 @@ export default function Preloader({ name, skip }: { name: string; skip: string }
   useEffect(() => {
     const html = document.documentElement;
     const done = () => {
-      sessionStorage.setItem("pl", "1");
       html.classList.remove("pl");
       window.dispatchEvent(new Event("intro:start"));
     };

@@ -27,6 +27,7 @@ export const CASES: CaseStudy[] = [
     accent: "#6B2FA0",
     headline: { en: "Every feature, one app.", ar: "كل الميزات… في تطبيق واحد." },
     meta: [
+      { label: { en: "Type", ar: "النوع" }, value: { en: "Redesign", ar: "إعادة تصميم" } },
       { label: { en: "Role", ar: "الدور" }, value: { en: "Product & UI/UX designer", ar: "مصمم منتج وواجهات" } },
       { label: { en: "Platforms", ar: "المنصات" }, value: { en: "iOS · Android", ar: "iOS · أندرويد" } },
       { label: { en: "Market", ar: "السوق" }, value: { en: "Saudi Arabia · Arabic & English", ar: "السعودية · عربي وإنجليزي" } },
@@ -115,10 +116,52 @@ export const CASES: CaseStudy[] = [
     ],
   },
   {
+    slug: "maatouk-group",
+    accent: "#1F5FA8",
+    headline: { en: "Two directions. One group.", ar: "اتجاهان لمجموعة واحدة." },
+    meta: [
+      { label: { en: "Role", ar: "الدور" }, value: { en: "UI/UX design", ar: "تصميم الواجهات وتجربة المستخدم" } },
+      { label: { en: "Client", ar: "العميل" }, value: { en: "Maatouk Group, via IXCoders", ar: "مجموعة معتوق عبر IXCoders" } },
+      { label: { en: "Platform", ar: "المنصة" }, value: { en: "Corporate website · desktop and mobile", ar: "موقع مؤسسي · ديسكتوب وموبايل" } },
+      { label: { en: "Languages", ar: "اللغات" }, value: { en: "English and Arabic, full RTL", ar: "العربية والإنجليزية مع دعم كامل للاتجاه من اليمين" } },
+    ],
+    problem: {
+      en: "Maatouk Group is a holding founded in 1990, with six companies across pharmaceuticals, medical supplies, construction and printing. Each company had its own story, but the group had no single place to speak for all of them, in English and in Arabic.",
+      ar: "مجموعة معتوق شركة قابضة تأسست عام 1990، تضم ست شركات في الأدوية والمستلزمات الطبية والبناء والطباعة. لكل شركة قصتها، لكن المجموعة لم يكن لديها مكان واحد يتحدث باسمها جميعاً، بالعربية والإنجليزية.",
+    },
+    process: [
+      { title: { en: "One home, many doors", ar: "بيت واحد وأبواب كثيرة" }, body: { en: "I mapped the site as one holding home that opens into every company: overview, sectors, subsidiaries, news, facilities and contact, with the same structure for each subsidiary.", ar: "رسمت الموقع كبيت واحد للمجموعة يُفتح على كل شركاتها: نبذة، قطاعات، شركات تابعة، أخبار، منشآت وتواصل، وبالبنية نفسها لكل شركة." } },
+      { title: { en: "Two directions", ar: "اتجاهان" }, body: { en: "A bold editorial concept that gives the group a voice, and the released platform: clean, fast and built to grow with every company.", ar: "فكرة تحريرية جريئة تعطي المجموعة صوتها، والنسخة المُطلقة: نظيفة وسريعة ومبنية لتكبر مع كل شركة." } },
+    ],
+    decisions: [
+      { title: { en: "Two voices, one system", ar: "صوتان ونظام واحد" }, body: { en: "An editorial serif for the concept and a geometric sans for the launch, sharing one palette of blue and orange, so both directions still feel like Maatouk.", ar: "خط سيريف تحريري للفكرة وخط هندسي للإطلاق، بلوحة ألوان واحدة من الأزرق والبرتقالي، فيبقى الاتجاهان من هوية معتوق." } },
+      { title: { en: "Room for every company", ar: "مساحة لكل شركة" }, body: { en: "Every subsidiary gets its own page from the same blocks: introduction, quality, certificates, facilities on a world map and contact.", ar: "لكل شركة تابعة صفحتها من البلوكات نفسها: مقدمة، جودة، شهادات، منشآت على خريطة العالم وتواصل." } },
+    ],
+    boards: [
+      b("maatouk-group", 1, 1400, 1035, "Two directions. One group.", "اتجاهان لمجموعة واحدة."),
+      b("maatouk-group", 2, 1400, 1000, "A holding, not a brand.", "مجموعة قابضة، لا علامة واحدة."),
+      b("maatouk-group", 3, 1400, 1000, "One home, many doors.", "بيت واحد وأبواب كثيرة."),
+      b("maatouk-group", 7, 1400, 1074, "Two voices.", "صوتان."),
+      { src: "/img/case/maatouk-group/board-10.webp", w: 1200, h: 1215, caption: { en: "Facilities on a world map, from the released site.", ar: "المنشآت على خريطة العالم، من الموقع المنشور." } },
+      b("maatouk-group", 9, 1400, 1067, "The numbers the platform tells.", "الأرقام التي تحكيها المنصة."),
+    ],
+    result: {
+      en: "The released site is live at maatoukgroup.com in English and Arabic: one platform for the holding and room for each of its companies.",
+      ar: "الموقع منشور على maatoukgroup.com بالعربية والإنجليزية: منصة واحدة للمجموعة ومساحة لكل شركة من شركاتها.",
+    },
+    facts: [
+      { value: "1990", label: { en: "founded", ar: "سنة التأسيس" } },
+      { value: "6", label: { en: "companies", ar: "شركات" } },
+      { value: "4", label: { en: "sectors", ar: "قطاعات" } },
+      { value: "2", label: { en: "languages", ar: "لغتان" } },
+    ],
+  },
+  {
     slug: "join-me",
     accent: "#C8782A",
     headline: { en: "From idea to first order.", ar: "من الفكرة إلى أول طلب." },
     meta: [
+      { label: { en: "Type", ar: "النوع" }, value: { en: "Redesign", ar: "إعادة تصميم" } },
       { label: { en: "Role", ar: "الدور" }, value: { en: "UI/UX design, logo", ar: "تصميم الواجهات والشعار" } },
       { label: { en: "Product", ar: "المنتج" }, value: { en: "Community app for founders", ar: "تطبيق مجتمع لرواد الأعمال" } },
       { label: { en: "Platform", ar: "المنصة" }, value: { en: "Mobile app", ar: "تطبيق موبايل" } },
