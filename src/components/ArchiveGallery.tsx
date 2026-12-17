@@ -26,7 +26,7 @@ export default function ArchiveGallery({ cards, title, hint, locale }: { cards: 
     gsap.registerPlugin(ScrollTrigger);
     const rtl = document.documentElement.dir === "rtl";
     const mm = gsap.matchMedia();
-    mm.add("(min-width: 900px) and (prefers-reduced-motion: no-preference)", () => {
+    mm.add("(min-width: 900px)", () => {
       const el = root.current!, tr = track.current!;
       const items = [...tr.querySelectorAll<HTMLElement>("[data-card]")];
       const dist = () => tr.scrollWidth - window.innerWidth;
@@ -62,7 +62,7 @@ export default function ArchiveGallery({ cards, title, hint, locale }: { cards: 
   const open = (e: React.MouseEvent, href: string) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     const media = (e.currentTarget as HTMLElement).querySelector<HTMLElement>("[data-gl]");
-    if (!media || window.innerWidth < 900 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!media || window.innerWidth < 900 || document.documentElement.classList.contains("calm")) return;
     e.preventDefault();
     const r = media.getBoundingClientRect();
     const ov = document.createElement("div");

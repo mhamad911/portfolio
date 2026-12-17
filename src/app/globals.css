@@ -46,10 +46,9 @@ html[dir="rtl"] .link-u { background-position: 100% 100%; }
 
 /* view transitions between card and case study */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
-}
+/* calm mode (?calm=1): an opt-in for visitors who want less motion */
+html.calm *, html.calm *::before, html.calm *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+html.calm::view-transition-group(*), html.calm::view-transition-old(*), html.calm::view-transition-new(*) { animation: none !important; }
 
 /* departure board flip-in */
 @keyframes flip-in { from { transform: rotateX(-80deg); opacity: 0; } to { transform: none; opacity: 1; } }

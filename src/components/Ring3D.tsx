@@ -20,7 +20,7 @@ export default function Ring3D({ items, locale, title, hint }: { items: Project[
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
     const mm = gsap.matchMedia();
-    mm.add("(min-width: 900px) and (prefers-reduced-motion: no-preference)", () => {
+    mm.add("(min-width: 900px)", () => {
       const cards = [...ring.current!.querySelectorAll<HTMLElement>("[data-rc]")];
       const C = 2 * Math.PI * 18;
       const turn = (deg: number) => {

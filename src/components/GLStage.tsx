@@ -87,7 +87,7 @@ export default function GLStage() {
   useEffect(() => {
     const ok =
       window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
-      !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
+      !document.documentElement.classList.contains("calm") &&
       window.innerWidth >= 900 &&
       !!document.createElement("canvas").getContext("webgl2");
     if (!ok) return;

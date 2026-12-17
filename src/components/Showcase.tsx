@@ -44,7 +44,7 @@ export default function Showcase({ items, labels, locale }: { items: ShowItem[];
     secs.forEach((s) => ro.observe(s));
     const mm = gsap.matchMedia();
 
-    mm.add("(min-width: 900px) and (prefers-reduced-motion: no-preference)", () => {
+    mm.add("(min-width: 900px)", () => {
       secs.forEach((sec) => {
         apply(sec, 0);
         const thread = sec.querySelector<SVGPathElement>("[data-thread]")!;
@@ -70,8 +70,8 @@ export default function Showcase({ items, labels, locale }: { items: ShowItem[];
       return () => window.clearTimeout(t);
     });
 
-    mm.add("(max-width: 899px), (prefers-reduced-motion: reduce)", () => {
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    mm.add("(max-width: 899px)", () => {
+      const reduce = document.documentElement.classList.contains("calm");
       secs.forEach((sec) => {
         if (reduce) { apply(sec, 1); return; }
         apply(sec, 0);

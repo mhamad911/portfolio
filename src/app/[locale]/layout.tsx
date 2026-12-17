@@ -50,7 +50,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
     <ViewTransitions>
       <html lang={l} dir={dir(l)} suppressHydrationWarning className={`${syne.variable} ${instrument.variable} ${cairo.variable} ${inter.variable}`}>
         <body className="min-h-dvh">
-          <script dangerouslySetInnerHTML={{ __html: "try{var q=new URLSearchParams(location.search).get('hero');if(q)sessionStorage.setItem('hero',q);var h=sessionStorage.getItem('hero');if(h==='2'||h==='3')document.documentElement.dataset.hero=h;}catch(e){}try{if(location.pathname.split('/').length<=2&&!sessionStorage.getItem('pl')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('pl')}catch(e){}" }} />
+          <script dangerouslySetInnerHTML={{ __html: "try{var q=new URLSearchParams(location.search).get('hero');if(q)sessionStorage.setItem('hero',q);var h=sessionStorage.getItem('hero');if(h==='2'||h==='3')document.documentElement.dataset.hero=h;}catch(e){}try{var c=new URLSearchParams(location.search).get('calm');if(c!==null)localStorage.setItem('calm',c==='0'?'':'1');if(localStorage.getItem('calm'))document.documentElement.classList.add('calm')}catch(e){}try{if(location.pathname.split('/').length<=2&&!sessionStorage.getItem('pl')&&!document.documentElement.classList.contains('calm'))document.documentElement.classList.add('pl')}catch(e){}" }} />
           <Preloader name={l === "ar" ? SITE.nameAr : SITE.name} skip={l === "ar" ? "تخطَّ" : "Skip"} />
           <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:bg-ink focus:text-paper focus:px-3 focus:py-2 focus:rounded">
             {l === "ar" ? "انتقل إلى المحتوى" : "Skip to content"}

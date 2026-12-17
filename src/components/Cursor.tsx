@@ -10,7 +10,7 @@ export default function Cursor() {
 
   useEffect(() => {
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = document.documentElement.classList.contains("calm");
     if (!fine) return;
     const root = document.documentElement;
     root.classList.add("has-cursor");

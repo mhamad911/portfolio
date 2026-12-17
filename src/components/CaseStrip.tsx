@@ -15,7 +15,7 @@ export default function CaseStrip({ boards, title }: { boards: Board[]; title: s
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
     const mm = gsap.matchMedia();
-    mm.add("(min-width: 900px) and (prefers-reduced-motion: no-preference)", () => {
+    mm.add("(min-width: 900px)", () => {
       const rtl = document.documentElement.dir === "rtl";
       const tr = track.current!;
       const dist = () => tr.scrollWidth - window.innerWidth + 80;

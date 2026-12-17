@@ -13,7 +13,7 @@ export default function RingCarousel({ items, locale, title, hint }: { items: Pr
 
   useEffect(() => {
     const el = track.current!;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = document.documentElement.classList.contains("calm");
     let raf = 0;
     const update = () => {
       raf = 0;

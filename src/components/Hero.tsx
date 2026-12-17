@@ -25,7 +25,7 @@ export default function Hero({ t, locale }: { t: T; locale: "en" | "ar" }) {
     const el = root.current!;
     const html = document.documentElement;
     const v = html.dataset.hero === "2" ? 2 : html.dataset.hero === "3" ? 3 : 1;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = document.documentElement.classList.contains("calm");
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     const rtl = html.dir === "rtl";
     const mobile = window.innerWidth < 768;

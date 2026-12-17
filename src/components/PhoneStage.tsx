@@ -66,7 +66,7 @@ type Stop = { el: HTMLElement; x: number; y: number; c: number; s: number; r: [n
 
 export default function PhoneStage() {
   useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = document.documentElement.classList.contains("calm");
     if (reduce || !document.createElement("canvas").getContext("webgl2")) return;
     let disposed = false, cleanup = () => {};
 
