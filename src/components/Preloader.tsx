@@ -30,7 +30,8 @@ export default function Preloader({ name, skip }: { name: string; skip: string }
       const t = Math.min(1, (performance.now() - t0) / 1700);
       const loaded = document.readyState === "complete" ? 1 : 0.85;
       n = Math.round(Math.min(t, loaded) * 100);
-      num.current!.textContent = String(n).padStart(3, "0");
+      if (!num.current || !bar.current) return;
+      num.current.textContent = String(n).padStart(3, "0");
       bar.current!.style.transform = `scaleX(${n / 100})`;
       if (n >= 100) { window.setTimeout(finish, 200); return; }
       raf = requestAnimationFrame(tick);

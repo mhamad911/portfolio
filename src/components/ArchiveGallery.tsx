@@ -56,6 +56,7 @@ export default function ArchiveGallery({ cards, title, hint, locale }: { cards: 
           trigger: el, start: "top top", end: () => "+=" + dist() * 1.1, pin: true, scrub: 0.9, invalidateOnRefresh: true, anticipatePin: 1,
           onRefresh: () => place(0),
           onUpdate: (s) => {
+            if (!fill.current || !rider.current || !giant.current || !count.current) return; // left the page
             const p = s.progress;
             place(gsap.utils.clamp(-1, 1, s.getVelocity() / 2500));
             fill.current!.style.transform = `scaleX(${p})`;
@@ -129,7 +130,7 @@ export default function ArchiveGallery({ cards, title, hint, locale }: { cards: 
         <div className="relative z-[1] mt-10 overflow-x-auto pb-24 [scrollbar-width:none] md:mt-[4svh] md:overflow-visible md:pb-0">
           <div ref={track} className="flex w-max gap-5 px-5 md:gap-[3vw] md:px-[38vw]">
             {cards.map((c, i) => (
-              <Link key={c.src} href={c.href} onClick={(e) => open(e, c.href)} data-card data-cursor={locale === "ar" ? "افتح" : "Open"}
+              <Link key={c.src} href={c.href} onClick={(e) => open(e, c.href)} data-card data-ink-skip="always" data-cursor={locale === "ar" ? "افتح" : "Open"}
                 className="archive-card group relative block w-[62vw] shrink-0 will-change-transform md:w-[min(25vw,calc((100svh_-_330px)*0.8))]">
                 <div data-rise>
                 <div data-gl={c.src} data-gl-curve className="relative aspect-[4/5] overflow-hidden rounded-[18px] bg-[#2a201a]">

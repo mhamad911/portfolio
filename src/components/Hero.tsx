@@ -47,8 +47,8 @@ export default function Hero({ t, locale }: { t: T; locale: "en" | "ar" }) {
         `A${rx},${ry} 0 0 1 ${ox + rx * 0.2},${oy - ry} C${ox + rx},${oy - ry * 0.5} ${mobile ? 90 : ox + 4},${oy + 18} ${mobile ? 96 : ox + 2},104`;
       const r = el.getBoundingClientRect();
       const sd = scalePath(d, r.width, Math.min(r.height, window.innerHeight));
-      back.current!.setAttribute("d", sd);
-      front.current!.setAttribute("d", sd);
+      back.current?.setAttribute("d", sd);
+      front.current?.setAttribute("d", sd);
       el.querySelector("#front-half rect")?.setAttribute("y", String((oy / 100) * Math.min(r.height, window.innerHeight) - 1));
     };
     geom();

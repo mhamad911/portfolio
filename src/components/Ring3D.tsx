@@ -24,7 +24,7 @@ export default function Ring3D({ items, locale, title, hint }: { items: Project[
       const cards = [...ring.current!.querySelectorAll<HTMLElement>("[data-rc]")];
       const C = 2 * Math.PI * 18;
       const turn = (deg: number) => {
-        ring.current!.style.transform = `translateZ(calc(var(--r) * -1)) rotateY(${deg}deg)`;
+        if (ring.current) ring.current.style.transform = `translateZ(calc(var(--r) * -1)) rotateY(${deg}deg)`;
         cards.forEach((c, i) => {
           // dim the cards that face away so the front one reads clearly
           let a = ((i * 360) / n + deg) % 360; if (a < 0) a += 360; if (a > 180) a -= 360;
@@ -38,8 +38,8 @@ export default function Ring3D({ items, locale, title, hint }: { items: Project[
         trigger: root.current, start: "top top", end: "+=160%", pin: true, scrub: 0.8,
         onUpdate: (s) => {
           turn(-s.progress * 220);
-          prog.current!.setAttribute("stroke-dasharray", `${C}`);
-          prog.current!.setAttribute("stroke-dashoffset", `${C * (1 - s.progress)}`);
+          prog.current?.setAttribute("stroke-dasharray", `${C}`);
+          prog.current?.setAttribute("stroke-dashoffset", `${C * (1 - s.progress)}`);
         },
       });
       return () => st.kill();
