@@ -131,7 +131,7 @@ export default function Showcase({ items, labels, locale }: { items: ShowItem[];
                 <div aria-hidden data-phone={`project:${s.slug}`} data-phone-title={s.title} data-phone-s={deviceOf(s.slug) === "tablet" ? ".36" : ".5"} data-phone-sm={deviceOf(s.slug) === "tablet" ? ".2" : ".3"} data-phone-device={deviceOf(s.slug)}
                   data-phone-r={flip ? "2,24,5" : "2,-24,-5"} data-phone-spin
                   className={`absolute -bottom-8 end-0 z-[2] h-[30svh] w-[24vw] md:bottom-[3%] md:h-[50svh] md:w-[12vw] ${deviceOf(s.slug) === "tablet" ? (flip ? "md:end-[10vw] md:bottom-[-6%]" : "md:end-auto md:start-[4vw] md:bottom-[-6%]") : flip ? "md:-end-[1vw]" : "md:end-auto md:-start-[6vw]"}`} />
-                <Link href={s.href} onClick={(e) => open(e, s.href, s.slug)} data-cursor={labels.open} aria-label={`${s.title}: ${s.cta}`} className="relative z-[1] block">
+                <Link href={s.href} onClick={(e) => open(e, s.href, s.slug)} data-ink-skip data-cursor={labels.open} aria-label={`${s.title}: ${s.cta}`} className="relative z-[1] block">
                   <div data-media={s.slug}
                     data-gl={`/img/station/${s.slug}-final.webp`} data-gl-sketch={`/img/station/${s.slug}-sketch.webp`} data-gl-wire={`/img/station/${s.slug}-wire.webp`}
                     className="gl-media relative mx-auto max-h-[74svh] overflow-hidden rounded-[22px] bg-paper-2 shadow-[0_40px_80px_-40px_rgba(60,30,10,.45)]"
@@ -153,7 +153,7 @@ export default function Showcase({ items, labels, locale }: { items: ShowItem[];
                   <span className="stage-wire rounded-full border border-line px-3 py-1 transition-colors">{labels.wire}</span>
                   <span className="stage-final rounded-full border border-line px-3 py-1 transition-colors">{labels.final}</span>
                 </div>
-                <Link href={s.href} onClick={(e) => open(e, s.href, s.slug)} data-magnetic
+                <Link href={s.href} onClick={(e) => open(e, s.href, s.slug)} data-ink-skip data-magnetic
                   className="mt-9 inline-flex items-center gap-3 rounded-full bg-ink px-6 py-3.5 text-[15px] text-paper transition-colors hover:bg-copper">
                   {s.cta} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
                 </Link>

@@ -17,6 +17,8 @@ export default function Hero({ t, locale }: { t: T; locale: "en" | "ar" }) {
   const root = useRef<HTMLElement>(null);
   const back = useRef<SVGPathElement>(null);
   const front = useRef<SVGPathElement>(null);
+  // Latin names split into letters for the pointer wave (Extras.tsx); Arabic stays whole so it keeps its joins
+  const letters = (s: string) => (/^[\x20-\x7E]+$/.test(s) ? [...s].map((ch, i) => <span key={i} data-ch className="inline-block will-change-transform">{ch}</span>) : s);
   const [first, ...restName] = t.name.split(" ");
   const second = restName.join(" ");
 
@@ -47,8 +49,8 @@ export default function Hero({ t, locale }: { t: T; locale: "en" | "ar" }) {
         `A${rx},${ry} 0 0 1 ${ox + rx * 0.2},${oy - ry} C${ox + rx},${oy - ry * 0.5} ${mobile ? 90 : ox + 4},${oy + 18} ${mobile ? 96 : ox + 2},104`;
       const r = el.getBoundingClientRect();
       const sd = scalePath(d, r.width, Math.min(r.height, window.innerHeight));
-      back.current!.setAttribute("d", sd);
-      front.current!.setAttribute("d", sd);
+      back.current?.setAttribute("d", sd);
+      front.current?.setAttribute("d", sd);
       el.querySelector("#front-half rect")?.setAttribute("y", String((oy / 100) * Math.min(r.height, window.innerHeight) - 1));
     };
     geom();
@@ -125,8 +127,8 @@ export default function Hero({ t, locale }: { t: T; locale: "en" | "ar" }) {
 
       {/* giant name */}
       <h1 id="hero-name" className="hero-name pointer-events-none absolute inset-x-0 top-[13svh] z-0 select-none text-center font-display font-extrabold leading-[.82] md:top-[16svh]">
-        <span data-l1 className="hero-line block"><span>{first}</span></span>
-        <span data-l2 className="hero-line hero-outline block"><span>{second}</span></span>
+        <span data-l1 className="hero-line block"><span>{letters(first)}</span></span>
+        <span data-l2 className="hero-line hero-outline block"><span>{letters(second)}</span></span>
       </h1>
 
       <svg className={`${svgCls} z-[1]`} aria-hidden>

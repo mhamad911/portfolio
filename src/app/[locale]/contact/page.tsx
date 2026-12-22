@@ -18,7 +18,7 @@ export default async function Contact({ params }: { params: Promise<{ locale: st
     <div className="mx-auto max-w-[1400px] px-5 pt-36 md:px-10 md:pt-44">
       <Split as="h1" text={t.contact.title} className="font-display text-[clamp(52px,10vw,160px)] font-extrabold leading-[.86] tracking-[-.045em]" />
       <div className="mt-12 grid gap-14 md:grid-cols-12">
-        <div className="md:col-span-5">
+        <div data-build="Frame · Contact" className="md:col-span-5">
           <p className="text-[20px] leading-relaxed text-ink-2">{t.contact.lead}</p>
           <h2 className="kicker mt-12">{t.contact.direct}</h2>
           <ul className="mt-4 grid gap-3 text-[17px]">
@@ -31,7 +31,7 @@ export default async function Contact({ params }: { params: Promise<{ locale: st
             {SITE.whatsapp && <a href={`https://wa.me/${SITE.whatsapp}`} target="_blank" rel="noopener" className="rounded-full border border-ink px-5 py-3 text-[15px] hover:bg-ink hover:text-paper">{t.contact.whatsapp}</a>}
           </div>
         </div>
-        <div className="md:col-span-6 md:col-start-7">
+        <div data-build="Form · Message" className="md:col-span-6 md:col-start-7">
           <ContactForm locale={locale} />
         </div>
       </div>

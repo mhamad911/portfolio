@@ -28,7 +28,7 @@ export default function Cursor() {
       const c = t?.closest<HTMLElement>("[data-cursor]");
       const link = t?.closest("a,button,select,label,[role=button]");
       bigT = c ? 1 : link ? 0.35 : 0;
-      label.current!.textContent = c?.dataset.cursor ?? "";
+      if (label.current) label.current.textContent = c?.dataset.cursor ?? "";
       const m = t?.closest<HTMLElement>("[data-magnetic]") ?? null;
       if (m !== mag) { if (mag) mag.style.transform = ""; mag = m; }
       if (mag && !reduce) {
@@ -42,6 +42,7 @@ export default function Cursor() {
 
     let tick = 0;
     const loop = () => {
+      if (!dot.current || !ring.current || !label.current) return; // unmounted (language switch)
       raf = requestAnimationFrame(loop);
       if (shown && ++tick % 8 === 0) hover(document.elementFromPoint(x, y) as HTMLElement | null);
       const k = reduce ? 1 : 0.18;
