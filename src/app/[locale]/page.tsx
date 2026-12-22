@@ -1,6 +1,7 @@
 import { Link } from "next-view-transitions";
 import Hero from "@/components/Hero";
-import Showcase, { type ShowItem } from "@/components/Showcase";
+import Tunnel from "@/components/Tunnel";
+import { type ShowItem } from "@/components/Showcase";
 import ArchiveGallery, { type Card } from "@/components/ArchiveGallery";
 import DepartureBoard from "@/components/DepartureBoard";
 import Split from "@/components/Split";
@@ -77,7 +78,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         <p className="mt-10 max-w-md text-[17px] leading-relaxed text-ink-2 md:ms-[42%]">{t.hero.intro}</p>
       </section>
 
-      <Showcase items={items} locale={locale}
+      <Tunnel items={items} locale={locale}
         labels={{ ...t.stages, open: ar ? "افتح" : "Open", title: t.journey.title, note: t.journey.note }} />
 
       <ArchiveGallery cards={cards} locale={locale} title={t.ring.title} hint={ar ? "مرّر للتنقل" : "Scroll to travel"} />

@@ -183,3 +183,7 @@ html[data-hero="2"] .hero-in .hero-echoes, html[data-hero="3"] .hero-in .hero-ec
 .ink-stage.on { display: block; pointer-events: auto; cursor: wait; }
 .ink-label { fill: #f4ece1; font-family: var(--font-display); font-weight: 800; letter-spacing: -.03em; }
 html[dir="rtl"] .ink-label { letter-spacing: 0; }
+
+/* v5: tunnel stations */
+.tunnel-dot { opacity: .35; transition: opacity .4s, color .4s; font-family: var(--font-display); font-weight: 700; }
+.tunnel-dot.is-on { opacity: 1; color: var(--color-copper); }
