@@ -22,7 +22,7 @@ export default function Footer({ locale }: { locale: Locale }) {
           <li><a className="link-u" href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
           <li><a className="link-u" href={SITE.linkedin} target="_blank" rel="noopener">LinkedIn</a></li>
           <li><a className="link-u" href={SITE.behance} target="_blank" rel="noopener">Behance</a></li>
-          <li className="kicker pt-6">© {new Date().getFullYear()} · {t.footer.made}</li>
+          <li className="kicker pt-6">© {new Date().getFullYear()} · <span dir="ltr">{SITE.brand}</span> · {t.footer.made}</li>
         </ul>
       </div>
     </footer>

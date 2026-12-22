@@ -1,4 +1,5 @@
 "use client";
+import { SITE } from "@/lib/site";
 import { usePathname } from "next/navigation";
 import { Link } from "next-view-transitions";
 import { dict, type Locale } from "@/lib/i18n";
@@ -20,6 +21,7 @@ export default function Nav({ locale }: { locale: Locale }) {
           <span className="grid size-10 place-items-center rounded-full border border-ink/80 bg-paper/80 font-serif text-[19px] italic backdrop-blur transition-colors group-hover:bg-ink group-hover:text-paper">
             ma
           </span>
+          <span dir="ltr" className="hidden rounded-full bg-paper/70 px-3 py-1.5 font-mono text-[12px] tracking-[.02em] backdrop-blur md:inline">{SITE.brand}</span>
         </Link>
         <div className="flex items-center gap-1 rounded-full border border-line bg-paper/75 p-1 text-[14px] backdrop-blur-md">
           {items.map((i) => {

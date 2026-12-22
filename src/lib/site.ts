@@ -1,6 +1,8 @@
 export const SITE = {
   url: process.env.NEXT_PUBLIC_SITE_URL || "https://portfolio-ten-sigma-g9h5df3f28.vercel.app",
   name: "Mhamad Alshame",
+  // the site's display name, as the owner wants it written (not usable in a URL because of the slashes)
+  brand: "Mhamad_Alshame_Ui/Ux/Designer",
   nameAr: "محمد الشامي",
   email: "mhamad.alshame2134@gmail.com",
   linkedin: "https://www.linkedin.com/in/mhamad-alshame-5b76a4230/",

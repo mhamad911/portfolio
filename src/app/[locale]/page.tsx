@@ -47,7 +47,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
     "@context": "https://schema.org",
     "@type": "Person",
     name: SITE.name,
-    alternateName: SITE.nameAr,
+    alternateName: [SITE.nameAr, SITE.brand],
     jobTitle: "Product & UI/UX Designer",
     url: `${SITE.url}/${locale}`,
     image: `${SITE.url}/img/me/hero.webp`,

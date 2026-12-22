@@ -24,16 +24,16 @@ export const viewport: Viewport = { themeColor: "#f4ece1", colorScheme: "light" 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const ar = locale === "ar";
-  const title = ar ? "محمد الشامي — مصمم منتجات وواجهات" : "Mhamad Alshame — Product & UI/UX Designer";
+  const title = ar ? `${SITE.brand} — محمد الشامي` : SITE.brand;
   const description = ar
     ? "مصمم منتجات وواجهات من دمشق. تطبيقات ولوحات تحكم ومواقع، من أول رسم حتى الشاشة النهائية."
     : "Product & UI/UX designer from Damascus. Mobile apps, dashboards and websites, from the first sketch to the final screen.";
   return {
     metadataBase: new URL(SITE.url),
-    title: { default: title, template: ar ? "%s — محمد الشامي" : "%s — Mhamad Alshame" },
+    title: { default: title, template: `%s — ${SITE.brand}` },
     description,
     alternates: { canonical: `/${locale}`, languages: { en: "/en", ar: "/ar", "x-default": "/en" } },
-    openGraph: { type: "website", siteName: SITE.name, title, description, locale: ar ? "ar_SY" : "en_US" },
+    openGraph: { type: "website", siteName: SITE.brand, title, description, locale: ar ? "ar_SY" : "en_US" },
     twitter: { card: "summary_large_image", title, description },
   };
 }
