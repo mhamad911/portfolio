@@ -31,8 +31,7 @@ export async function POST(req: Request) {
   const to = process.env.CONTACT_TO_EMAIL || "mhamad.alshame2134@gmail.com";
   const subject = `[${kind}] New message from ${name.slice(0, 80)}`;
 
-  // Resend when a key is set; otherwise FormSubmit, which needs no account (the first message to a new
-  // address sends one "Activate" email to the inbox; after that every message is delivered).
+  // Resend when a key is set
   const key = process.env.RESEND_API_KEY;
   if (key) {
     const resend = new Resend(key);
@@ -47,19 +46,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
-  try {
-    const origin = new URL(req.url).origin;
-    const r = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(to)}`, {
-      method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json", origin, referer: origin + "/" },
-      body: JSON.stringify({ name: name.slice(0, 200), email, type: kind, message, _subject: subject, _replyto: email, _template: "table", _captcha: "false" }),
-    });
-    const j = (await r.json().catch(() => ({}))) as { success?: string | boolean; message?: string };
-    if (r.ok && String(j.success) === "true") return NextResponse.json({ ok: true });
-    console.error("formsubmit", r.status, j.message);
-    return NextResponse.json({ error: "send failed" }, { status: 502 });
-  } catch (e) {
-    console.error("formsubmit", e);
-    return NextResponse.json({ error: "send failed" }, { status: 502 });
-  }
+  // no key: the form sends through FormSubmit from the visitor's browser instead (it refuses server requests)
+  return NextResponse.json({ error: "email not configured" }, { status: 503 });
 }

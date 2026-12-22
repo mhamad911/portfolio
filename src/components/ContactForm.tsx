@@ -16,10 +16,16 @@ export default function ContactForm({ locale }: { locale: Locale }) {
       const res = await fetch("/api/contact", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
       if (res.ok) { setState("ok"); form.reset(); return; }
       if (res.status === 503) {
-        // email service not configured yet: open the visitor's mail app instead
-        setState("fallback");
-        const body = `${data.message}\n\n— ${data.name} (${data.email})`;
-        window.location.href = `mailto:${SITE.email}?subject=${encodeURIComponent(`[${data.kind}] Portfolio enquiry`)}&body=${encodeURIComponent(body)}`;
+        // no Resend key on the server: send through FormSubmit from the browser (it refuses server requests).
+        if (data.company) { setState("ok"); form.reset(); return; } // honeypot
+        const fs = await fetch(`https://formsubmit.co/ajax/${SITE.email}`, {
+          method: "POST",
+          headers: { "content-type": "application/json", accept: "application/json" },
+          body: JSON.stringify({ name: data.name, email: data.email, type: data.kind, message: data.message, _subject: `[${data.kind}] New message from ${data.name}`, _replyto: data.email, _template: "table", _captcha: "false" }),
+        });
+        const j = (await fs.json().catch(() => ({}))) as { success?: string | boolean };
+        if (fs.ok && String(j.success) === "true") { setState("ok"); form.reset(); return; }
+        setState("error");
         return;
       }
       setState("error");
