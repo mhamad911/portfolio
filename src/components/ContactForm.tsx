@@ -21,6 +21,7 @@ export default function ContactForm({ locale }: { locale: Locale }) {
         const fs = await fetch(`https://formsubmit.co/ajax/${SITE.email}`, {
           method: "POST",
           headers: { "content-type": "application/json", accept: "application/json" },
+          signal: AbortSignal.timeout(15000),
           body: JSON.stringify({ name: data.name, email: data.email, type: data.kind, message: data.message, _subject: `[${data.kind}] New message from ${data.name}`, _replyto: data.email, _template: "table", _captcha: "false" }),
         });
         const j = (await fs.json().catch(() => ({}))) as { success?: string | boolean };
