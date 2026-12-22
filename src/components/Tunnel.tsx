@@ -313,7 +313,8 @@ function Flight({ items, labels, locale }: { items: ShowItem[]; labels: Labels; 
         fol.style.left = `${((0.5 * k + restX * (1 - k)) * 100).toFixed(2)}%`;
         fol.style.top = `${(60 + (1 - k) * 18 + exit * 40).toFixed(2)}%`;
         fol.dataset.phoneS = (0.3 - (1 - k) * 0.06).toFixed(3);
-        const stage = dwell < 0.3 ? 0 : dwell < 0.55 ? 1 : 2;
+        // the phone shows the layout while the screen is being built, then the final design (no pencil sketch)
+        const stage = st_.u.uP.value < 0.56 ? 1 : 2;
         const key = `project:${items[i].slug}:${stage}`;
         if (key !== lastKey) { fol.dataset.phone = key; fol.dataset.phoneDevice = deviceOf(items[i].slug); lastKey = key; }
 
