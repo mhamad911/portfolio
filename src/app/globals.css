@@ -187,3 +187,9 @@ html[dir="rtl"] .ink-label { letter-spacing: 0; }
 /* v5: tunnel stations */
 .tunnel-dot { opacity: .35; transition: opacity .4s, color .4s; font-family: var(--font-display); font-weight: 700; }
 .tunnel-dot.is-on { opacity: 1; color: var(--color-copper); }
+
+/* copper loupe over case-study boards (Extras.tsx) */
+.loupe { position: fixed; left: 0; top: 0; z-index: 60; width: 220px; height: 220px; border-radius: 50%; pointer-events: none;
+  background-repeat: no-repeat; background-color: #f4ece1; box-shadow: 0 0 0 2px #b8692e, 0 18px 40px -12px rgba(60,30,10,.45);
+  opacity: 0; scale: .6; transition: opacity .2s, scale .25s cubic-bezier(.2,.9,.3,1.4); will-change: transform; }
+.loupe.on { opacity: 1; scale: 1; }

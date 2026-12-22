@@ -3,6 +3,7 @@ import { Syne, Instrument_Serif, Cairo, Inter } from "next/font/google";
 import { notFound } from "next/navigation";
 import { ViewTransitions } from "next-view-transitions";
 import InkTransition from "@/components/InkTransition";
+import Extras from "@/components/Extras";
 import { Analytics } from "@vercel/analytics/next";
 import "../globals.css";
 import { LOCALES, isLocale, dir, type Locale } from "@/lib/i18n";
@@ -60,6 +61,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           <Cursor />
           <GLStage />
           <InkTransition />
+          <Extras />
           <PhoneStage />
           <Nav locale={l} />
           <main id="main" className="relative z-[1]">{children}</main>
