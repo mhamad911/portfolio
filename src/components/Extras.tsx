@@ -42,6 +42,25 @@ export default function Extras() {
       offs.push(() => io.disconnect());
     }
 
+    // 5. blocks build themselves like a Figma frame the first time they scroll in (CSS does the motion)
+    const builds = [...document.querySelectorAll<HTMLElement>("[data-build]")];
+    const bio = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      bio.unobserve(e.target);
+      e.target.classList.add("fb-go");
+    }), { rootMargin: "0px 0px -12% 0px" });
+    builds.forEach((b) => {
+      if (b.querySelector(":scope > .fb-frame")) return;
+      const f = document.createElement(b.tagName === "OL" || b.tagName === "UL" ? "li" : "span");
+      f.className = "fb-frame"; f.setAttribute("aria-hidden", "true");
+      f.innerHTML = `<i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i><b>${b.dataset.build}</b><em><svg width="16" height="18" viewBox="0 0 18 20"><path d="M1 1l15 7-6.5 2L7 18z" fill="#b8692e" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg><span>Design</span></em>`;
+      b.classList.add("fb");
+      b.appendChild(f);
+      bio.observe(b);
+      offs.push(() => { f.remove(); b.classList.remove("fb", "fb-go"); });
+    });
+    offs.push(() => bio.disconnect());
+
     if (!matchMedia("(hover: hover)").matches) return () => offs.forEach((f) => f());
 
     // 2. magnetic pill buttons

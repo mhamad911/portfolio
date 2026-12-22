@@ -39,31 +39,68 @@ const TRAVEL = 0.36; // share of each station's scroll spent flying to it
 
 const sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+// same layout blocks as blockOf() in the screen shader (x0, y0, x1, y1 from the top-left)
+const BLOCKS = [[.07, .05, .93, .11], [.07, .14, .93, .42], [.07, .46, .48, .63], [.52, .46, .93, .63], [.07, .67, .93, .715], [.07, .735, .93, .78], [.07, .8, .93, .845], [.07, .865, .93, .91]];
 
 const SCREEN_VERT = /* glsl */ `
 varying vec2 vUv; varying float vDepth;
 void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.); vDepth = -mv.z; gl_Position = projectionMatrix * mv; }`;
-// sketch -> wireframe -> final, painted across the screen by two copper edges; rounded corners; fog
+// The screen builds itself like a Figma file: a copper frame is drawn on a dotted canvas and
+// selected (handles), auto-layout boxes pop in one by one, then the real design pours in from the
+// top behind a copper line. Rounded corners, fog, and a dive that squares the corners.
 const SCREEN_FRAG = /* glsl */ `
-uniform sampler2D tS, tW, tF; uniform float uP, uRtl, uAsp, uDive; uniform vec3 uFog; uniform float uNear, uFar;
+uniform sampler2D tF; uniform float uP, uRtl, uAsp, uDive; uniform vec3 uFog; uniform float uNear, uFar;
 varying vec2 vUv; varying float vDepth;
+const vec3 COP = vec3(.72, .41, .18);
 float box(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+float ss(float a, float b, float x){ return smoothstep(a, b, x); }
+// layout block k as (x0, y0, x1, y1) from the top-left, in 0..1
+vec4 blockOf(float k){
+  if (k < .5) return vec4(.07, .05, .93, .11);          // top bar
+  if (k < 1.5) return vec4(.07, .14, .93, .42);         // hero
+  if (k < 2.5) return vec4(.07, .46, .48, .63);         // card
+  if (k < 3.5) return vec4(.52, .46, .93, .63);         // card
+  float r = k - 4.;                                     // list rows
+  return vec4(.07, .67 + r * .065, .93, .715 + r * .065);
+}
 void main(){
   vec2 uv = vUv;
-  float x = uRtl > .5 ? 1. - uv.x : uv.x;
-  float a = clamp(uP * 2., 0., 1.), b = clamp(uP * 2. - 1., 0., 1.);
-  vec3 col = texture2D(tS, uv).rgb;
-  if (x < a) col = texture2D(tW, uv).rgb;
-  if (x < b) col = texture2D(tF, uv).rgb;
-  float ea = (a > 0. && a < 1.) ? 1. - smoothstep(0., .006, abs(x - a)) : 0.;
-  float eb = (b > 0. && b < 1.) ? 1. - smoothstep(0., .006, abs(x - b)) : 0.;
-  float glow = (a > 0. && a < 1.) ? exp(-abs(x - a) * 60.) * .25 : 0.;
-  col = mix(col, vec3(.79, .47, .16), max(max(ea, eb), glow));
+  vec2 tl = vec2(uRtl > .5 ? 1. - uv.x : uv.x, 1. - uv.y); // from the top-left (mirrored in Arabic)
   vec2 p = (uv - .5) * vec2(uAsp, 1.);
-  float d = box(p, vec2(uAsp, 1.) * .5, .035 * (1. - uDive));
-  float alpha = 1. - smoothstep(-.002, .002, d);
-  float f = smoothstep(uNear, uFar, vDepth);
-  gl_FragColor = vec4(mix(col, uFog, f), alpha);
+  float frameA = ss(.0, .24, uP), blocks = ss(.2, .6, uP), pour = ss(.56, .96, uP);
+  // canvas: warm paper with Figma's dot grid
+  vec2 g = fract(p * 26.) - .5;
+  vec3 col = mix(vec3(.985, .965, .94), vec3(.80, .74, .66), (1. - ss(.04, .08, length(g))) * .6);
+  // auto-layout blocks pop in, one after another
+  for (int n = 0; n < 8; n++) {
+    float k = float(n);
+    vec4 b = blockOf(k);
+    float t = ss(.2 + k * .045, .28 + k * .045, uP);
+    vec2 c = (b.xy + b.zw) * .5, hs = (b.zw - b.xy) * .5 * (.6 + .4 * t);
+    float d = box((tl - c) * vec2(uAsp, 1.), hs * vec2(uAsp, 1.), .012);
+    float inside = (1. - ss(-.001, .001, d)) * t;
+    col = mix(col, vec3(.94, .89, .82), inside);
+    col = mix(col, COP, (1. - ss(.0, .0025, abs(d))) * t * .7);
+  }
+  // the real design pours in from the top behind a copper line
+  vec3 fin = texture2D(tF, uv).rgb;
+  float edge = pour * 1.04;
+  col = mix(col, fin, 1. - ss(edge - .004, edge, tl.y));
+  float line = (pour > 0. && pour < 1.) ? (1. - ss(.0, .005, abs(tl.y - edge))) : 0.;
+  col = mix(col, COP, line);
+  // the frame: its outline is drawn around the screen, then it is selected (handles)
+  float d = box(p, vec2(uAsp, 1.) * .5 - .006, .03);
+  float ang = fract(atan(-p.x * (uRtl > .5 ? -1. : 1.), p.y) / 6.28318 + .5);
+  float selectFade = 1. - ss(.94, 1., uP);
+  col = mix(col, COP, (1. - ss(.0, .004, abs(d))) * step(ang, frameA) * selectFade);
+  vec2 hp = abs(p) - (vec2(uAsp, 1.) * .5 - .006);
+  float hd = max(abs(hp.x), abs(hp.y));
+  float corner = (1. - step(.016, hd)) * ss(.2, .24, uP) * selectFade;
+  col = mix(col, vec3(1.), corner * (1. - step(.011, hd)));
+  col = mix(col, COP, corner * step(.011, hd));
+  float dd = box(p, vec2(uAsp, 1.) * .5, .035 * (1. - uDive));
+  float alpha = 1. - ss(-.002, .002, dd);
+  gl_FragColor = vec4(mix(col, uFog, ss(uNear, uFar, vDepth)), alpha);
 }`;
 const WALL_VERT = SCREEN_VERT;
 const WALL_FRAG = /* glsl */ `
@@ -96,6 +133,7 @@ function Flight({ items, labels, locale }: { items: ShowItem[]; labels: Labels; 
     const texts = [...el.querySelectorAll<HTMLElement>("[data-station]")];
     const dots = [...el.querySelectorAll<HTMLElement>("[data-dot]")];
     const count = el.querySelector<HTMLElement>("[data-count]")!;
+    const curDesign = el.querySelector<HTMLElement>("[data-cursor=design]")!, curDev = el.querySelector<HTMLElement>("[data-cursor=dev]")!;
     let disposed = false, cleanup = () => {};
 
     import("three").then((T) => {
@@ -152,7 +190,7 @@ function Flight({ items, labels, locale }: { items: ShowItem[]; labels: Labels; 
         const g = new THREE.Group();
         g.position.set(side * 1.6, 0.05, z - AHEAD);
         const u = {
-          tS: { value: tex(`/img/station/${s.slug}-sketch.webp`) }, tW: { value: tex(`/img/station/${s.slug}-wire.webp`) }, tF: { value: tex(`/img/station/${s.slug}-final.webp`) },
+          tF: { value: tex(`/img/station/${s.slug}-final.webp`) },
           uP: { value: 0 }, uRtl: { value: rtl ? 1 : 0 }, uAsp: { value: asp }, uDive: { value: 0 }, uFog: { value: bg }, uNear: { value: near }, uFar: { value: far },
         };
         const screen = new THREE.Mesh(planeGeo, new THREE.ShaderMaterial({ vertexShader: SCREEN_VERT, fragmentShader: SCREEN_FRAG, uniforms: u, transparent: true }));
@@ -203,6 +241,7 @@ function Flight({ items, labels, locale }: { items: ShowItem[]; labels: Labels; 
         gsap.to({ v: 0 }, { v: 1, duration: 0.9, ease: "expo.in", onUpdate: function () { dive = this.targets()[0].v; }, onComplete: () => router.push(href) });
       };
 
+      const tmpV = new THREE.Vector3();
       const camPos = new THREE.Vector3(), look = new THREE.Vector3(), tmpC = new THREE.Color();
       let lastKey = "";
       const loop = () => {
@@ -278,6 +317,23 @@ function Flight({ items, labels, locale }: { items: ShowItem[]; labels: Labels; 
         const key = `project:${items[i].slug}:${stage}`;
         if (key !== lastKey) { fol.dataset.phone = key; fol.dataset.phoneDevice = deviceOf(items[i].slug); lastKey = key; }
 
+        // two multiplayer cursors do the work on the screen being built
+        const P = st_.u.uP.value, live = diving < 0 && exit === 0 && dwell > 0.03 && P < 0.995;
+        const put = (c: HTMLElement, on: boolean, x: number, y: number) => {
+          if (!on) { c.style.opacity = "0"; return; }
+          tmpV.set((rtl ? 1 - x : x) - 0.5, 0.5 - y, 0).applyMatrix4(st_.screen.matrixWorld).project(cam);
+          c.style.opacity = "1";
+          c.style.transform = `translate3d(${((tmpV.x + 1) / 2 * canvas.clientWidth).toFixed(1)}px, ${((1 - tmpV.y) / 2 * canvas.clientHeight).toFixed(1)}px, 0)`;
+        };
+        // Design draws the frame, then drops each block in; Dev follows the line the design pours behind
+        let dx = 1, dy = 1;
+        if (P < 0.24) { const t = (P / 0.24) * 4, e = t % 1; [dx, dy] = t < 1 ? [e, 0] : t < 2 ? [1, e] : t < 3 ? [1 - e, 1] : [0, 1 - e]; }
+        else if (P < 0.6) { const k = Math.min(7, Math.floor((P - 0.2) / 0.045)); const b = BLOCKS[k]; [dx, dy] = [(b[0] + b[2]) / 2 + 0.06, (b[1] + b[3]) / 2]; }
+        put(curDesign, live, dx, dy);
+        const pour = sm(0.56, 0.96, P);
+        put(curDev, live && P > 0.5, 0.55 + Math.sin(time * 1.3) * 0.25, Math.min(1, pour * 1.04));
+        texts[i].querySelectorAll<HTMLElement>("[data-stage-pill]").forEach((pl, n) => pl.classList.toggle("is-on", n === (P < 0.22 ? 0 : P < 0.56 ? 1 : 2)));
+
         renderer.render(scene, cam);
       };
       visible = seen.isActive;
@@ -290,7 +346,7 @@ function Flight({ items, labels, locale }: { items: ShowItem[]; labels: Labels; 
         window.removeEventListener("pointermove", onMove);
         fol.dataset.active = "0";
         scene.traverse((o) => { const m = o as import("three").Mesh; m.geometry?.dispose(); const mat = m.material as import("three").Material | undefined; mat?.dispose(); });
-        stations.forEach((s) => { s.u.tS.value.dispose(); s.u.tW.value.dispose(); s.u.tF.value.dispose(); });
+        stations.forEach((s) => s.u.tF.value.dispose());
         renderer.dispose();
       };
     });
@@ -323,9 +379,9 @@ function Flight({ items, labels, locale }: { items: ShowItem[]; labels: Labels; 
                 <p className="mt-5 text-[17px] leading-relaxed text-ink-2">{s.line}</p>
                 <p className="mt-3 text-[13px] text-muted">{s.meta}</p>
                 <div className="mt-5 flex gap-2 text-[12px]" aria-hidden>
-                  <span className="rounded-full border border-line bg-paper/70 px-3 py-1">{labels.sketch}</span>
-                  <span className="rounded-full border border-line bg-paper/70 px-3 py-1">{labels.wire}</span>
-                  <span className="rounded-full border border-line bg-paper/70 px-3 py-1">{labels.final}</span>
+                  <span data-stage-pill className="stage-pill rounded-full border border-line bg-paper/70 px-3 py-1">{labels.sketch}</span>
+                  <span data-stage-pill className="stage-pill rounded-full border border-line bg-paper/70 px-3 py-1">{labels.wire}</span>
+                  <span data-stage-pill className="stage-pill rounded-full border border-line bg-paper/70 px-3 py-1">{labels.final}</span>
                 </div>
                 <a href={s.href} data-ink-skip="always" data-magnetic onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); diveTo.current(i, s.href); }}
                   className="mt-8 inline-flex items-center gap-3 rounded-full bg-ink px-6 py-3.5 text-[15px] text-paper transition-colors hover:bg-copper">
@@ -339,6 +395,14 @@ function Flight({ items, labels, locale }: { items: ShowItem[]; labels: Labels; 
           <ol aria-hidden className="pointer-events-none absolute inset-x-0 bottom-7 z-[2] mx-auto flex max-w-[1400px] justify-center gap-6 px-10 text-[12px]">
             {items.map((s) => <li key={s.slug} data-dot className="tunnel-dot">{s.title}</li>)}
           </ol>
+
+          {/* multiplayer cursors, placed on the screen being built */}
+          {(["design", "dev"] as const).map((c) => (
+            <div key={c} data-cursor={c} aria-hidden className="mp-cursor pointer-events-none absolute left-0 top-0 z-[4]" style={{ opacity: 0 }}>
+              <svg width="18" height="20" viewBox="0 0 18 20"><path d="M1 1l15 7-6.5 2L7 18z" fill={c === "design" ? "#b8692e" : "#1c130d"} stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" /></svg>
+              <span style={{ background: c === "design" ? "#b8692e" : "#1c130d" }}>{c === "design" ? "Design" : "Dev"}</span>
+            </div>
+          ))}
 
           <div ref={follow} aria-hidden data-phone-follow data-active="0" data-phone={`project:${items[0].slug}:0`} data-phone-s=".3"
             className="pointer-events-none absolute h-[20svh] w-[8vw] -translate-x-1/2 -translate-y-1/2" style={{ left: "50%", top: "60%" }} />
