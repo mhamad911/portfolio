@@ -85,22 +85,24 @@ void main(){
 
 export default function GLStage() {
   useEffect(() => {
-    const ok =
-      window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
-      !document.documentElement.classList.contains("calm") &&
-      window.innerWidth >= 900 &&
-      !!document.createElement("canvas").getContext("webgl2");
-    if (!ok) return;
+    // Any screen 900px or wider with WebGL2 gets the effects, mouse or touch (touch-screen laptops report a
+    // coarse pointer, which used to switch the whole layer off). Phones and ?calm=1 keep the plain images.
+    // If the window starts narrow and is widened later, the layer starts then.
+    if (document.documentElement.classList.contains("calm") || !document.createElement("canvas").getContext("webgl2")) return;
     let disposed = false;
+    let started = false;
     let cleanup = () => {};
+    const tryStart = () => { if (!started && !disposed && window.innerWidth >= 900) { started = true; window.removeEventListener("resize", tryStart); start(); } };
+    window.addEventListener("resize", tryStart);
 
-    import("three").then((T) => {
+    const start = () => import("three").then((T) => {
       const THREE = T as typeof import("three");
       if (disposed) return;
       const canvas = document.createElement("canvas");
       canvas.setAttribute("aria-hidden", "true");
       canvas.className = "gl-stage";
       document.body.appendChild(canvas);
+      document.documentElement.classList.add("has-gl");
       const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       const scene = new THREE.Scene();
@@ -218,10 +220,12 @@ export default function GLStage() {
         window.removeEventListener("gl:open", open);
         items.forEach((it) => { it.el.classList.remove("gl-on"); it.mat.dispose(); });
         geo.dispose(); renderer.dispose(); canvas.remove();
+        document.documentElement.classList.remove("has-gl");
       };
     });
 
-    return () => { disposed = true; cleanup(); };
+    tryStart();
+    return () => { disposed = true; window.removeEventListener("resize", tryStart); cleanup(); };
   }, []);
   return null;
 }

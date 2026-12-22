@@ -29,14 +29,35 @@ export default function ArchiveGallery({ cards, title, hint, locale }: { cards: 
     mm.add("(min-width: 900px)", () => {
       const el = root.current!, tr = track.current!;
       const items = [...tr.querySelectorAll<HTMLElement>("[data-card]")];
+      const medias = items.map((c) => c.querySelector<HTMLElement>("[data-gl]")!);
+      const caps = items.map((c) => c.querySelector<HTMLElement>(".archive-cap")!);
       const dist = () => tr.scrollWidth - window.innerWidth;
       let cur = -1;
+      // Every card is placed by its distance from the middle of the screen: the middle one is big and in
+      // colour, the rest shrink, sink and turn away like a wrap-around screen. When the WebGL layer is running
+      // it adds the curve and the colour falloff itself, so the DOM only scales; without it the DOM does it all.
+      const place = (vel: number) => {
+        const gl = document.documentElement.classList.contains("has-gl");
+        const mid = window.innerWidth / 2;
+        items.forEach((c, i) => {
+          const r = c.getBoundingClientRect();
+          const d = (r.left + r.width / 2 - mid) / window.innerWidth;
+          const ad = Math.min(Math.abs(d), 1.2);
+          c.style.transform = `translate3d(0, ${(ad * ad * (gl ? 20 : 70)).toFixed(1)}px, 0) scale(${(1.06 - 0.2 * Math.min(ad, 1)).toFixed(3)})`;
+          c.style.zIndex = String(100 - Math.round(ad * 50));
+          medias[i].style.transform = gl ? "" : `perspective(1100px) rotateY(${(-d * 34).toFixed(2)}deg)`;
+          medias[i].style.filter = gl ? "" : `grayscale(${Math.min(ad * 1.7, 1).toFixed(2)}) brightness(${(1 - Math.min(ad, 1) * 0.35).toFixed(2)})`;
+          caps[i].style.transform = `skewX(${(vel * -8).toFixed(2)}deg)`;
+        });
+      };
       const tw = gsap.fromTo(tr, { x: 0 }, {
         x: () => (rtl ? dist() : -dist()), ease: "none",
         scrollTrigger: {
           trigger: el, start: "top top", end: () => "+=" + dist() * 1.1, pin: true, scrub: 0.9, invalidateOnRefresh: true, anticipatePin: 1,
+          onRefresh: () => place(0),
           onUpdate: (s) => {
             const p = s.progress;
+            place(gsap.utils.clamp(-1, 1, s.getVelocity() / 2500));
             fill.current!.style.transform = `scaleX(${p})`;
             rider.current!.style.insetInlineStart = `${p * 100}%`;
             giant.current!.style.transform = `translateX(${(rtl ? 1 : -1) * p * 45}%)`;
@@ -53,7 +74,20 @@ export default function ArchiveGallery({ cards, title, hint, locale }: { cards: 
           },
         },
       });
-      return () => { tw.scrollTrigger?.kill(); tw.kill(); };
+      // arrival: the title wipes up and the cards rise in a wave as the section slides in
+      const intro = gsap.timeline({ scrollTrigger: { trigger: el, start: "top 85%", end: "top top", scrub: 0.6 } })
+        .fromTo(el.querySelector("#archive-title"), { clipPath: "inset(0 0 100% 0)", yPercent: 40 }, { clipPath: "inset(0 0 0% 0)", yPercent: 0, ease: "power3.out" }, 0)
+        .fromTo(tr.querySelectorAll("[data-rise]"), { yPercent: 55, rotate: rtl ? -4 : 4 }, { yPercent: 0, rotate: 0, stagger: 0.04, ease: "power3.out" }, 0);
+      // settle the cards after scrolling stops so the skew eases back
+      let idle = 0;
+      const calm = () => { clearTimeout(idle); idle = window.setTimeout(() => place(0), 140); };
+      window.addEventListener("scroll", calm, { passive: true });
+      requestAnimationFrame(() => place(0));
+      return () => {
+        window.removeEventListener("scroll", calm); clearTimeout(idle);
+        intro.scrollTrigger?.kill(); intro.kill(); tw.scrollTrigger?.kill(); tw.kill();
+        items.forEach((c, i) => { c.style.transform = c.style.zIndex = ""; medias[i].style.transform = medias[i].style.filter = ""; caps[i].style.transform = ""; });
+      };
     });
     return () => mm.revert();
   }, [cards, n]);
@@ -92,11 +126,12 @@ export default function ArchiveGallery({ cards, title, hint, locale }: { cards: 
           <div aria-hidden className="h-24 w-16 shrink-0 md:hidden" data-phone={"img:" + cards[0].src} data-phone-sm=".2" data-phone-r="0,-20,-6" />
         </div>
 
-        <div className="relative z-[1] mt-10 overflow-x-auto pb-24 [scrollbar-width:none] md:mt-[5svh] md:overflow-visible md:pb-0">
+        <div className="relative z-[1] mt-10 overflow-x-auto pb-24 [scrollbar-width:none] md:mt-[4svh] md:overflow-visible md:pb-0">
           <div ref={track} className="flex w-max gap-5 px-5 md:gap-[3vw] md:px-[38vw]">
             {cards.map((c, i) => (
               <Link key={c.src} href={c.href} onClick={(e) => open(e, c.href)} data-card data-cursor={locale === "ar" ? "افتح" : "Open"}
-                className="archive-card group block w-[62vw] shrink-0 md:w-[min(25vw,46svh)]">
+                className="archive-card group relative block w-[62vw] shrink-0 will-change-transform md:w-[min(25vw,calc((100svh_-_330px)*0.8))]">
+                <div data-rise>
                 <div data-gl={c.src} data-gl-curve className="relative aspect-[4/5] overflow-hidden rounded-[18px] bg-[#2a201a]">
                   <Image src={c.src} alt={c.title} fill sizes="(min-width: 900px) 25vw, 62vw" className="object-cover object-top" />
                 </div>
@@ -104,13 +139,14 @@ export default function ArchiveGallery({ cards, title, hint, locale }: { cards: 
                   <span className="font-display text-[18px] font-bold tracking-[-.01em]">{c.title}</span>
                   <span className="text-paper/50">{String(i + 1).padStart(2, "0")} · {c.kind}</span>
                 </div>
+                </div>
               </Link>
             ))}
           </div>
         </div>
 
         {/* progress line; the phone rides the dot */}
-        <div aria-hidden className="absolute inset-x-5 bottom-8 z-[1] hidden h-6 md:inset-x-10 md:block">
+        <div aria-hidden className="absolute inset-x-5 bottom-5 z-[1] hidden h-6 md:inset-x-10 md:block">
           <div className="absolute inset-x-0 top-3 h-px bg-paper/20" />
           <div ref={fill} className="absolute inset-x-0 top-[11px] h-[3px] origin-left bg-[#c8782a] rtl:origin-right" style={{ transform: "scaleX(0)" }} />
           {cards.map((c, i) => (
