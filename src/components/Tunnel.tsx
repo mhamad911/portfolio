@@ -16,11 +16,19 @@ type Labels = { sketch: string; wire: string; final: string; open: string; title
 // a tablet for website projects. "Open" dives the camera into the screen before the case study opens.
 // Phones, ?calm=1 and screens without WebGL2 get the classic scroll scenes (Showcase).
 export default function Tunnel({ items, labels, locale }: { items: ShowItem[]; labels: Labels; locale: "en" | "ar" }) {
-  const [on, setOn] = useState(false);
+  // null until we know which version fits this screen. Rendering the classic scenes first and
+  // swapping them out left every section below measured for the wrong page height.
+  const [on, setOn] = useState<boolean | null>(null);
   useEffect(() => {
     const ok = () => window.innerWidth >= 900 && !document.documentElement.classList.contains("calm") && !!document.createElement("canvas").getContext("webgl2");
     setOn(ok());
   }, []);
+  useEffect(() => {
+    if (on === null) return;
+    const r = requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => cancelAnimationFrame(r);
+  }, [on]);
+  if (on === null) return <div id="work" style={{ minHeight: "100svh" }} />;
   if (!on) return <Showcase items={items} labels={labels} locale={locale} />;
   return <Flight items={items} labels={labels} locale={locale} />;
 }
