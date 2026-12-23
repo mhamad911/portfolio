@@ -22,12 +22,21 @@ import { drawScreen } from "@/lib/screens";
 const SCREEN_FRAG = /* glsl */ `
 precision highp float;
 uniform sampler2D tA; uniform sampler2D tB; uniform float uMix; uniform float uGlare;
-uniform vec2 uSize; uniform float uRad; uniform float uBez; uniform float uTab; uniform float uAA; uniform float uAB;
+uniform vec2 uSize; uniform float uRad; uniform float uBez; uniform float uRim; uniform float uTab; uniform float uAA; uniform float uAB;
 varying vec2 vUv;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
 float box(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+// distance to the phone's outline: Apple-style continuous corners (superellipse, n = 4), the same curve
+// the 3D body is built from; dividing by the gradient turns it into a true distance, so every inset is even
+float sq(vec2 p, vec2 b, float r){
+  vec2 q = abs(p) - b + r; vec2 c = max(q, 0.);
+  float L = pow(pow(c.x, 4.) + pow(c.y, 4.), .25);
+  if (L <= 0.) return max(q.x, q.y) - r;
+  float g = length(c * c * c) / (L * L * L);
+  return (L - r) / max(g, .5);
+}
 // cover a screen of aspect pa with a texture of aspect ta, keeping the texture's top edge
 vec2 cov(vec2 u, float pa, float ta){
   vec2 s = pa > ta ? vec2(1., ta / pa) : vec2(pa / ta, 1.);
@@ -35,10 +44,10 @@ vec2 cov(vec2 u, float pa, float ta){
 }
 void main(){
   vec2 P = (vUv - .5) * uSize;
-  float glass = box(P, uSize * .5, uRad);
-  if (glass > 0.) discard;
-  vec2 h = uSize * .5 - uBez;
-  float scr = box(P, h, max(uRad - uBez, .01));
+  float edge0 = sq(P, uSize * .5, uRad);
+  if (edge0 > -uRim * .5) discard;
+  float scr = edge0 + uRim + uBez;
+  vec2 h = uSize * .5 - uRim - uBez;
   vec2 su = clamp((P + h) / (2. * h), 0., 1.);
   // the next screen is painted down from the top by a copper line with a soft, hand-drawn edge
   float n = (1. - su.y) * .86 + su.x * .08 + (noise(su * vec2(5., 2.)) - .5) * .1 + (noise(su * vec2(60., 8.)) - .5) * .015;
@@ -52,9 +61,9 @@ void main(){
   col = mix(col, vec3(.79, .47, .16), edge) + vec3(.9, .5, .2) * glow;
   // bezel; the phone's island fades into the tablet's camera dot
   col = mix(col, vec3(.035, .03, .028), smoothstep(-.0015, .0015, scr));
-  float island = box(P - vec2(0., h.y - .032), vec2(.052, .0135), .0135);
+  float island = box(P - vec2(0., h.y - .0285), vec2(.062, .0175), .0175);
   col = mix(vec3(.02), col, mix(1., smoothstep(-.001, .001, island), 1. - uTab));
-  float dot = length(P - vec2(0., uSize.y * .5 - uBez * .5)) - .007;
+  float dot = length(P - vec2(0., h.y + uBez * .5)) - .007;
   col = mix(vec3(.08), col, mix(1., smoothstep(-.001, .001, dot), uTab));
   // glass reflection sweeping with the turn and the cursor
   float g = smoothstep(.0, .25, .25 - abs((vUv.x + vUv.y * .55) - (uGlare + .4))) * .2;
@@ -73,9 +82,8 @@ export default function PhoneStage() {
 
     Promise.all([
       import("three"),
-      import("three/examples/jsm/geometries/RoundedBoxGeometry.js"),
       import("three/examples/jsm/environments/RoomEnvironment.js"),
-    ]).then(async ([T, RB, RE]) => {
+    ]).then(async ([T, RE]) => {
       const THREE = T as typeof import("three");
       if (disposed) return;
       await document.fonts?.ready;
@@ -115,27 +123,48 @@ export default function PhoneStage() {
       // in copper and cream, no logo. Width morphs from phone (.4774) to landscape tablet (1.42). ----
       const PW = 78.0 / 163.4, PD = 8.75 / 163.4;
       const dev = new THREE.Group();
-      const metal = new THREE.MeshPhysicalMaterial({ color: 0xa8775a, metalness: 0.9, roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.25, sheen: 0.4, sheenColor: new THREE.Color(0xffc9a0) });
-      const back = new THREE.MeshPhysicalMaterial({ color: 0xe6d4bf, metalness: 0.05, roughness: 0.62, clearcoat: 0.35, clearcoatRoughness: 0.5 });
+      const metal = new THREE.MeshPhysicalMaterial({ color: 0xb07a58, metalness: 0.92, roughness: 0.24, clearcoat: 0.7, clearcoatRoughness: 0.18, sheen: 0.4, sheenColor: new THREE.Color(0xffc9a0) });
+      const back = new THREE.MeshPhysicalMaterial({ color: 0xe8d6c0, metalness: 0.04, roughness: 0.55, clearcoat: 0.8, clearcoatRoughness: 0.45 });
       const plateauMat = new THREE.MeshPhysicalMaterial({ color: 0xb98462, metalness: 0.85, roughness: 0.34, clearcoat: 0.6 });
-      const body = new THREE.Mesh(new RB.RoundedBoxGeometry(PW, 1, PD, 8, 0.072), [metal, metal, metal, metal, metal, back]);
+      // the outline: straight sides and continuous (superellipse, n = 4) corners; the screen shader uses the same curve
+      const outline = (hw: number, hh: number, r: number) => {
+        const sh = new THREE.Shape(), N = 18;
+        ([[hw - r, hh - r, 0], [-hw + r, hh - r, 1], [-hw + r, -hh + r, 2], [hw - r, -hh + r, 3]] as const).forEach(([cx, cy, k]) => {
+          for (let i = 0; i <= N; i++) {
+            const t = (k + i / N) * Math.PI / 2, c = Math.cos(t), si = Math.sin(t);
+            const x = cx + r * Math.sign(c) * Math.sqrt(Math.abs(c)), y = cy + r * Math.sign(si) * Math.sqrt(Math.abs(si));
+            if (k === 0 && i === 0) sh.moveTo(x, y); else sh.lineTo(x, y);
+          }
+        });
+        return sh;
+      };
+      const RIM = 0.0042, BEV = 0.006; // metal edge seen around the glass; front/back edge rounding
+      const bodyGeo = (w: number, d: number, r: number) => {
+        const g = new THREE.ExtrudeGeometry(outline(w / 2 - RIM, 0.5 - RIM, r - RIM), { depth: d - 2 * BEV, bevelEnabled: true, bevelThickness: BEV, bevelSize: RIM, bevelSegments: 5, curveSegments: 1 });
+        g.translate(0, 0, -(d - 2 * BEV) / 2); return g;
+      };
+      const body = new THREE.Mesh(bodyGeo(PW, PD, 0.1), [back, metal]);
       dev.add(body);
       // the full-width camera plateau across the top of the back
-      const bump = new THREE.Mesh(new RB.RoundedBoxGeometry(PW - 0.03, 0.235, 0.012, 4, 0.05), plateauMat); dev.add(bump);
+      const plateauGeo = (pw: number, ph: number, r: number) => {
+        const g = new THREE.ExtrudeGeometry(outline(pw / 2 - 0.003, ph / 2 - 0.003, r - 0.003), { depth: 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 3, curveSegments: 1 });
+        g.translate(0, 0, -0.003); return g;
+      };
+      const bump = new THREE.Mesh(plateauGeo(PW - 0.03, 0.235, 0.085), plateauMat); dev.add(bump);
       const lensMat = new THREE.MeshPhysicalMaterial({ color: 0x0c0a09, metalness: 0.3, roughness: 0.06, clearcoat: 1 });
       const ringMat = new THREE.MeshPhysicalMaterial({ color: 0x8d5a3c, metalness: 0.95, roughness: 0.25 });
       const lensGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.012, 40), ringGeo = new THREE.TorusGeometry(0.039, 0.0045, 10, 40);
-      // three lenses in a triangle on the left of the plateau
-      const lenses = [[-0.15, 0.048], [-0.15, -0.052], [-0.075, -0.002]].map(([x, y]) => {
+      // three lenses in a triangle, on the left when you look at the back (+x here, as the back faces -z)
+      const lenses = [[0.15, 0.048], [0.15, -0.052], [0.075, -0.002]].map(([x, y]) => {
         const g = new THREE.Group();
         const l = new THREE.Mesh(lensGeo, lensMat); l.rotation.x = Math.PI / 2; g.add(l);
         const r = new THREE.Mesh(ringGeo, ringMat); r.position.z = -0.006; g.add(r);
         g.userData = { x, y }; dev.add(g); return g;
       });
-      // flash and LiDAR on the right
+      // flash and LiDAR on the right, seen from the back
       const dotGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.006, 24);
       const flashMat = new THREE.MeshPhysicalMaterial({ color: 0xf6ead9, roughness: 0.3, transmission: 0.2 });
-      const dots = [[0.15, 0.05, flashMat], [0.15, -0.05, lensMat]].map(([x, y, mat]) => {
+      const dots = [[-0.15, 0.05, flashMat], [-0.15, -0.05, lensMat]].map(([x, y, mat]) => {
         const d = new THREE.Mesh(dotGeo, mat as THREE.Material); d.rotation.x = Math.PI / 2; d.userData = { x, y }; dev.add(d); return d;
       });
       // left: Action button + volume up/down; right: side button + Camera Control (darker, flush)
@@ -148,7 +177,7 @@ export default function PhoneStage() {
         vertexShader: SCREEN_VERT, fragmentShader: SCREEN_FRAG,
         uniforms: {
           tA: { value: blank }, tB: { value: blank }, uMix: { value: 0 }, uGlare: { value: 0 }, uSize: { value: new THREE.Vector2(0.47, 0.985) },
-          uRad: { value: 0.066 }, uBez: { value: 0.0145 }, uTab: { value: 0 }, uAA: { value: 0.46 }, uAB: { value: 0.46 },
+          uRad: { value: 0.1 }, uBez: { value: 0.0085 }, uRim: { value: 0.0042 }, uTab: { value: 0 }, uAA: { value: 0.46 }, uAB: { value: 0.46 },
         },
       });
       const screen = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), smat);
@@ -159,23 +188,24 @@ export default function PhoneStage() {
       const shape = (m: number) => {
         if (Math.abs(m - builtM) < 0.004) return;
         builtM = m;
-        const w = PW + (1.42 - PW) * m, d = PD - 0.006 * m, r = 0.072 - 0.017 * m;
-        body.geometry.dispose(); body.geometry = new RB.RoundedBoxGeometry(w, 1, d, 8, r);
+        const w = PW + (1.42 - PW) * m, d = PD - 0.006 * m, r = 0.1 - 0.012 * m;
+        body.geometry.dispose(); body.geometry = bodyGeo(w, d, r);
         // plateau: full width on the phone, a small square module on the tablet
         const pw = (PW - 0.03) * (1 - m) + 0.12 * m, ph = 0.235 * (1 - m) + 0.12 * m;
-        bump.geometry.dispose(); bump.geometry = new RB.RoundedBoxGeometry(pw, ph, 0.012, 4, Math.min(0.05, ph / 2 - 0.001));
-        bump.position.set((-w / 2 + 0.1) * m, 0.5 - 0.016 - ph / 2, -d / 2 - 0.006);
+        bump.geometry.dispose(); bump.geometry = plateauGeo(pw, ph, Math.min(0.1 - 0.0165 - 0.04 * m, ph / 2 - 0.001));
+        bump.position.set((w / 2 - 0.1) * m, 0.5 - 0.016 - ph / 2, -d / 2 - 0.006);
         lenses.forEach((l, i) => {
           l.scale.setScalar(Math.max(0.001, i === 0 ? 1 : 1 - m));
           l.position.set(bump.position.x + l.userData.x * (1 - m), bump.position.y + l.userData.y * (1 - m), -d / 2 - 0.018);
         });
         dots.forEach((o) => { o.scale.setScalar(Math.max(0.001, 1 - m)); o.position.set(bump.position.x + o.userData.x, bump.position.y + o.userData.y, -d / 2 - 0.014); });
         btns.forEach((b) => b.position.set(b.userData.sx * (w / 2 + 0.002), b.userData.y, 0));
-        const sw = w - 0.018, sh = 0.986;
-        screen.scale.set(sw, sh, 1); screen.position.z = d / 2 + 0.0008;
-        smat.uniforms.uSize.value.set(sw, sh);
-        smat.uniforms.uRad.value = 0.066 - 0.016 * m;
-        smat.uniforms.uBez.value = 0.0145 + 0.02 * m;
+        // the glass plane is exactly the body outline; the shader insets glass, bezel and screen from it
+        screen.scale.set(w, 1, 1); screen.position.z = d / 2 + 0.0006;
+        smat.uniforms.uSize.value.set(w, 1);
+        smat.uniforms.uRad.value = r;
+        smat.uniforms.uRim.value = RIM;
+        smat.uniforms.uBez.value = 0.0085 + 0.022 * m;
         smat.uniforms.uTab.value = m;
       };
       shape(0);
@@ -278,9 +308,9 @@ export default function PhoneStage() {
         if (rtl) { rot[1] = -rot[1]; rot[2] = -rot[2]; }
         if (k.startsWith("project:") && k.split(":").length === 2) k += ":" + stageOf(el);
         const tablet = el.dataset.phoneDevice === "tablet";
-        // fill: big enough that the screen covers the viewport (0.441 x 0.956 of the phone's height is screen)
+        // fill: big enough that the screen covers the viewport (0.452 x 0.975 of the phone's height is screen)
         const fill = el.hasAttribute("data-phone-fill");
-        const s = fill ? Math.max(W / (0.43 * H), 1 / 0.956) * 1.06 : parseFloat((W < 768 && el.dataset.phoneSm) || el.dataset.phoneS || ".46");
+        const s = fill ? Math.max(W / (0.452 * H), 1 / 0.975) * 1.06 : parseFloat((W < 768 && el.dataset.phoneSm) || el.dataset.phoneS || ".46");
         return { el, x: r.left + r.width / 2, y: r.top + r.height / 2, c, s, r: rot, spin: el.hasAttribute("data-phone-spin"), key: keyFor(k, tablet), dev: tablet ? 1 : 0, fill };
       };
 
