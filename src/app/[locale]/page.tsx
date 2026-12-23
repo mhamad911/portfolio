@@ -3,6 +3,7 @@ import Hero from "@/components/Hero";
 import Tunnel from "@/components/Tunnel";
 import { type ShowItem } from "@/components/Showcase";
 import ArchiveGallery, { type Card } from "@/components/ArchiveGallery";
+import SkillsShowcase from "@/components/SkillsShowcase";
 import DepartureBoard from "@/components/DepartureBoard";
 import Split from "@/components/Split";
 import { PROJECTS, getProject } from "@/data/projects";
@@ -82,6 +83,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         labels={{ ...t.stages, open: ar ? "افتح" : "Open", title: t.journey.title, note: t.journey.note }} />
 
       <ArchiveGallery cards={cards} locale={locale} title={t.ring.title} hint={ar ? "مرّر للتنقل" : "Scroll to travel"} />
+      <SkillsShowcase locale={locale} />
 
       <section id="index" aria-labelledby="board-title" className="relative mx-auto max-w-[1400px] scroll-mt-24 px-5 pt-24 md:px-10 md:pt-36">
         <div aria-hidden className="absolute end-5 top-6 h-[22svh] w-[18vw] md:end-[30%] md:top-16 md:h-[30svh] md:w-[8vw]" data-phone="index" data-phone-s=".3" data-phone-sm=".18" data-phone-r="10,-30,10" data-phone-spin

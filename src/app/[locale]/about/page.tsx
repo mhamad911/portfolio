@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Split from "@/components/Split";
 import { dict, type Locale } from "@/lib/i18n";
-import { EXPERIENCE, SKILLS } from "@/lib/site";
+import { EXPERIENCE } from "@/lib/site";
+import SkillsShowcase from "@/components/SkillsShowcase";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -52,10 +53,7 @@ export default async function About({ params }: { params: Promise<{ locale: stri
           <h2 className="kicker mt-14">{t.about.education}</h2>
           <p className="mt-3 text-[17px]">{t.about.eduValue}</p>
 
-          <h2 className="kicker mt-14">{t.about.skills}</h2>
-          <ul data-build="Wrap · Skills" className="mt-4 flex flex-wrap gap-2">
-            {SKILLS.map((s) => <li key={s} className="rounded-full border border-line px-4 py-2 text-[14px]">{s}</li>)}
-          </ul>
+          <SkillsShowcase locale={locale} compact />
         </div>
       </div>
     </div>
