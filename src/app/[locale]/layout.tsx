@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ViewTransitions } from "next-view-transitions";
 import InkTransition from "@/components/InkTransition";
 import Extras from "@/components/Extras";
+import QuickContact from "@/components/QuickContact";
 import { Analytics } from "@vercel/analytics/next";
 import "../globals.css";
 import { LOCALES, isLocale, dir, type Locale } from "@/lib/i18n";
@@ -66,6 +67,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           <Nav locale={l} />
           <main id="main" className="relative z-[1]">{children}</main>
           <Footer locale={l} />
+          <QuickContact locale={l} />
           <Analytics />
         </body>
       </html>

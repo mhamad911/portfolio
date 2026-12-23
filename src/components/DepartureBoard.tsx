@@ -1,9 +1,10 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "next-view-transitions";
 import { PROJECTS, TYPE_LABELS, type Project, type ProjectType } from "@/data/projects";
 import { dict, type Locale } from "@/lib/i18n";
 import ProjectArt from "./ProjectArt";
+import { SKILLS, skillsOf, type SkillId } from "@/data/skills";
 
 // The project index, styled like a station departure board: one clean row per project, filters on top.
 export default function DepartureBoard({ locale, limit, filters = true }: { locale: Locale; limit?: number; filters?: boolean }) {
@@ -11,6 +12,19 @@ export default function DepartureBoard({ locale, limit, filters = true }: { loca
   const [type, setType] = useState<ProjectType | "all">("all");
   const [year, setYear] = useState<number | "all">("all");
   const [sort, setSort] = useState<"new" | "az">("new");
+  const [skill, setSkill] = useState<SkillId | "all">("all");
+  // ?skill=flows in the address opens the board already filtered (skill chips on Home and About link here)
+  useEffect(() => {
+    const q = new URLSearchParams(location.search).get("skill");
+    if (q && SKILLS.some((s) => s.id === q)) setSkill(q as SkillId);
+  }, []);
+  const pickSkill = (v: SkillId | "all") => {
+    setSkill(v);
+    const u = new URL(location.href);
+    if (v === "all") u.searchParams.delete("skill"); else u.searchParams.set("skill", v);
+    history.replaceState(history.state, "", u);
+  };
+  const skillOpts = useMemo(() => SKILLS.filter((s) => PROJECTS.some((p) => skillsOf(p.slug, p.type === "brand").includes(s.id))), []);
   const [hover, setHover] = useState<Project | null>(null);
   const preview = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -20,14 +34,14 @@ export default function DepartureBoard({ locale, limit, filters = true }: { loca
 
   const rows = useMemo(() => {
     const order = new Map(PROJECTS.map((p, i) => [p.slug, i]));
-    let r = PROJECTS.filter((p) => (type === "all" || p.type === type) && (year === "all" || p.year === year));
+    let r = PROJECTS.filter((p) => (type === "all" || p.type === type) && (year === "all" || p.year === year) && (skill === "all" || skillsOf(p.slug, p.type === "brand").includes(skill)));
     r = [...r].sort((a, b) =>
       sort === "az"
         ? (locale === "ar" && a.titleAr && b.titleAr ? a.titleAr.localeCompare(b.titleAr, "ar") : a.title.localeCompare(b.title))
         : b.year - a.year || Number(!!b.caseStudy) - Number(!!a.caseStudy) || order.get(a.slug)! - order.get(b.slug)!,
     );
     return limit ? r.slice(0, limit) : r;
-  }, [type, year, sort, limit, locale]);
+  }, [type, year, sort, limit, locale, skill]);
 
   const lastX = useRef(0);
   const move = (e: React.MouseEvent) => {
@@ -39,7 +53,7 @@ export default function DepartureBoard({ locale, limit, filters = true }: { loca
   };
 
   const status = (p: Project) => (p.caseStudy ? t.status.case : p.behance ? t.status.behance : t.status.archive);
-  const key = `${type}-${year}-${sort}`;
+  const key = `${type}-${year}-${sort}-${skill}`;
 
   return (
     <div>
@@ -53,7 +67,15 @@ export default function DepartureBoard({ locale, limit, filters = true }: { loca
               </button>
             ))}
           </div>
-          <div className="flex gap-3 text-[14px]">
+          <div className="flex flex-wrap gap-3 text-[14px]">
+            <label className="flex items-center gap-2">
+              <span className="text-muted">{locale === "ar" ? "المهارة" : "Skill"}</span>
+              <select value={skill} onChange={(e) => pickSkill(e.target.value as SkillId | "all")} data-skill-filter
+                className={`max-w-[46vw] rounded-full border bg-paper px-3 py-2 ${skill === "all" ? "border-line" : "border-copper text-copper"}`}>
+                <option value="all">{locale === "ar" ? "كل المهارات" : "Any skill"}</option>
+                {skillOpts.map((s) => <option key={s.id} value={s.id}>{s.name[locale]}</option>)}
+              </select>
+            </label>
             <label className="flex items-center gap-2">
               <span className="text-muted">{t.year}</span>
               <select value={year} onChange={(e) => setYear(e.target.value === "all" ? "all" : Number(e.target.value))}

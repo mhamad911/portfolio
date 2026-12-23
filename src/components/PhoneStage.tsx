@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { getProject } from "@/data/projects";
 import type * as THREE from "three";
 import { drawScreen } from "@/lib/screens";
 
@@ -85,6 +86,17 @@ export default function PhoneStage() {
       canvas.className = "phone-stage";
       document.body.appendChild(canvas);
       html.classList.add("has-phone");
+      // the phone is clickable: an invisible link laid over it opens the project on its screen,
+      // or the quick contact panel when it shows my name (hero, footer). Focusable for keyboards.
+      const hit = document.createElement("a");
+      hit.className = "phone-hit"; hit.href = "#"; hit.hidden = true;
+      hit.innerHTML = '<span class="phone-tip"></span>';
+      document.body.appendChild(hit);
+      const tip = hit.firstElementChild as HTMLElement;
+      let hitKey = "";
+      hit.addEventListener("click", (e) => {
+        if (hit.dataset.mode === "contact") { e.preventDefault(); window.dispatchEvent(new Event("quick-contact")); }
+      });
 
       const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, fine ? 2 : 1.5));
@@ -99,20 +111,38 @@ export default function PhoneStage() {
       const lamp = new THREE.PointLight(0xffd2a6, 0, 0, 0); scene.add(lamp);
       const cam = new THREE.PerspectiveCamera(28, 1, 1, 20000);
 
-      // ---- the device: 1 unit tall, width morphs from phone (.49) to landscape tablet (1.42) ----
+      // ---- the device: 1 unit tall, modelled on iPhone 18 Pro Max proportions (163.4 x 78.0 x 8.75 mm),
+      // in copper and cream, no logo. Width morphs from phone (.4774) to landscape tablet (1.42). ----
+      const PW = 78.0 / 163.4, PD = 8.75 / 163.4;
       const dev = new THREE.Group();
-      const metal = new THREE.MeshPhysicalMaterial({ color: 0xa8775a, metalness: 0.92, roughness: 0.28, clearcoat: 0.6, clearcoatRoughness: 0.2 });
-      const back = new THREE.MeshPhysicalMaterial({ color: 0xc9a68a, metalness: 0.2, roughness: 0.55, clearcoat: 0.3 });
-      const body = new THREE.Mesh(new RB.RoundedBoxGeometry(0.49, 1, 0.062, 8, 0.075), [metal, metal, metal, metal, metal, back]);
+      const metal = new THREE.MeshPhysicalMaterial({ color: 0xa8775a, metalness: 0.9, roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.25, sheen: 0.4, sheenColor: new THREE.Color(0xffc9a0) });
+      const back = new THREE.MeshPhysicalMaterial({ color: 0xe6d4bf, metalness: 0.05, roughness: 0.62, clearcoat: 0.35, clearcoatRoughness: 0.5 });
+      const plateauMat = new THREE.MeshPhysicalMaterial({ color: 0xb98462, metalness: 0.85, roughness: 0.34, clearcoat: 0.6 });
+      const body = new THREE.Mesh(new RB.RoundedBoxGeometry(PW, 1, PD, 8, 0.072), [metal, metal, metal, metal, metal, back]);
       dev.add(body);
-      const bump = new THREE.Mesh(new RB.RoundedBoxGeometry(0.19, 0.19, 0.016, 4, 0.045), back); dev.add(bump);
-      const lensMat = new THREE.MeshPhysicalMaterial({ color: 0x0c0a09, metalness: 0.3, roughness: 0.08, clearcoat: 1 });
-      const lensGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.012, 32);
-      const lenses = [[-0.04, 0.04], [-0.04, -0.04], [0.045, 0]].map(([x, y]) => {
-        const l = new THREE.Mesh(lensGeo, lensMat); l.rotation.x = Math.PI / 2; l.userData = { x, y }; dev.add(l); return l;
+      // the full-width camera plateau across the top of the back
+      const bump = new THREE.Mesh(new RB.RoundedBoxGeometry(PW - 0.03, 0.235, 0.012, 4, 0.05), plateauMat); dev.add(bump);
+      const lensMat = new THREE.MeshPhysicalMaterial({ color: 0x0c0a09, metalness: 0.3, roughness: 0.06, clearcoat: 1 });
+      const ringMat = new THREE.MeshPhysicalMaterial({ color: 0x8d5a3c, metalness: 0.95, roughness: 0.25 });
+      const lensGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.012, 40), ringGeo = new THREE.TorusGeometry(0.039, 0.0045, 10, 40);
+      // three lenses in a triangle on the left of the plateau
+      const lenses = [[-0.15, 0.048], [-0.15, -0.052], [-0.075, -0.002]].map(([x, y]) => {
+        const g = new THREE.Group();
+        const l = new THREE.Mesh(lensGeo, lensMat); l.rotation.x = Math.PI / 2; g.add(l);
+        const r = new THREE.Mesh(ringGeo, ringMat); r.position.z = -0.006; g.add(r);
+        g.userData = { x, y }; dev.add(g); return g;
       });
-      const btnGeo = new THREE.BoxGeometry(0.008, 0.08, 0.02);
-      const btns = [[1, 0.2], [-1, 0.24], [-1, 0.13]].map(([sx, y]) => { const b = new THREE.Mesh(btnGeo, metal); b.userData = { sx, y }; dev.add(b); return b; });
+      // flash and LiDAR on the right
+      const dotGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.006, 24);
+      const flashMat = new THREE.MeshPhysicalMaterial({ color: 0xf6ead9, roughness: 0.3, transmission: 0.2 });
+      const dots = [[0.15, 0.05, flashMat], [0.15, -0.05, lensMat]].map(([x, y, mat]) => {
+        const d = new THREE.Mesh(dotGeo, mat as THREE.Material); d.rotation.x = Math.PI / 2; d.userData = { x, y }; dev.add(d); return d;
+      });
+      // left: Action button + volume up/down; right: side button + Camera Control (darker, flush)
+      const camCtrl = new THREE.MeshPhysicalMaterial({ color: 0x5a3a28, metalness: 0.6, roughness: 0.15, clearcoat: 1 });
+      const btns = ([[-1, 0.3, 0.045, metal], [-1, 0.2, 0.075, metal], [-1, 0.105, 0.075, metal], [1, 0.2, 0.1, metal], [1, -0.07, 0.068, camCtrl]] as const).map(([sx, y, len, mat]) => {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(0.008, len, 0.022), mat); b.userData = { sx, y }; dev.add(b); return b;
+      });
       const blank = new THREE.DataTexture(new Uint8Array([244, 236, 225, 255]), 1, 1); blank.needsUpdate = true;
       const smat = new THREE.ShaderMaterial({
         vertexShader: SCREEN_VERT, fragmentShader: SCREEN_FRAG,
@@ -129,17 +159,19 @@ export default function PhoneStage() {
       const shape = (m: number) => {
         if (Math.abs(m - builtM) < 0.004) return;
         builtM = m;
-        const w = 0.49 + (1.42 - 0.49) * m, d = 0.062 - 0.012 * m, r = 0.075 - 0.02 * m;
+        const w = PW + (1.42 - PW) * m, d = PD - 0.006 * m, r = 0.072 - 0.017 * m;
         body.geometry.dispose(); body.geometry = new RB.RoundedBoxGeometry(w, 1, d, 8, r);
-        bump.position.set(-w / 2 + 0.125 - 0.02 * m, 0.5 - 0.125 + 0.01 * m, -d / 2 - 0.006);
+        // plateau: full width on the phone, a small square module on the tablet
+        const pw = (PW - 0.03) * (1 - m) + 0.12 * m, ph = 0.235 * (1 - m) + 0.12 * m;
+        bump.geometry.dispose(); bump.geometry = new RB.RoundedBoxGeometry(pw, ph, 0.012, 4, Math.min(0.05, ph / 2 - 0.001));
+        bump.position.set((-w / 2 + 0.1) * m, 0.5 - 0.016 - ph / 2, -d / 2 - 0.006);
         lenses.forEach((l, i) => {
-          const k = i === 0 ? 1 : 1 - m;
-          l.scale.setScalar(Math.max(0.001, k));
-          l.position.set(bump.position.x + l.userData.x * (1 - m), bump.position.y + l.userData.y * (1 - m), -d / 2 - 0.016);
+          l.scale.setScalar(Math.max(0.001, i === 0 ? 1 : 1 - m));
+          l.position.set(bump.position.x + l.userData.x * (1 - m), bump.position.y + l.userData.y * (1 - m), -d / 2 - 0.018);
         });
-        bump.scale.set(1 - 0.45 * m, 1 - 0.45 * m, 1);
+        dots.forEach((o) => { o.scale.setScalar(Math.max(0.001, 1 - m)); o.position.set(bump.position.x + o.userData.x, bump.position.y + o.userData.y, -d / 2 - 0.014); });
         btns.forEach((b) => b.position.set(b.userData.sx * (w / 2 + 0.002), b.userData.y, 0));
-        const sw = w - 0.02, sh = 0.985;
+        const sw = w - 0.018, sh = 0.986;
         screen.scale.set(sw, sh, 1); screen.position.z = d / 2 + 0.0008;
         smat.uniforms.uSize.value.set(sw, sh);
         smat.uniforms.uRad.value = 0.066 - 0.016 * m;
@@ -248,7 +280,7 @@ export default function PhoneStage() {
         const tablet = el.dataset.phoneDevice === "tablet";
         // fill: big enough that the screen covers the viewport (0.441 x 0.956 of the phone's height is screen)
         const fill = el.hasAttribute("data-phone-fill");
-        const s = fill ? Math.max(W / (0.441 * H), 1 / 0.956) * 1.06 : parseFloat((W < 768 && el.dataset.phoneSm) || el.dataset.phoneS || ".46");
+        const s = fill ? Math.max(W / (0.43 * H), 1 / 0.956) * 1.06 : parseFloat((W < 768 && el.dataset.phoneSm) || el.dataset.phoneS || ".46");
         return { el, x: r.left + r.width / 2, y: r.top + r.height / 2, c, s, r: rot, spin: el.hasAttribute("data-phone-spin"), key: keyFor(k, tablet), dev: tablet ? 1 : 0, fill };
       };
 
@@ -304,7 +336,23 @@ export default function PhoneStage() {
           tm += ((tab ? 1 : 0) - tm) * follow;
           if (follow > 0.5 && f.dataset.phone) { k = keyFor(f.dataset.phone, tab); kel = f; }
         }
+        fillAmt *= 1 - follow; // a following phone (tunnel, work list) is never filling the screen
         if (k && kel) want(k, kel);
+        if (k !== hitKey) {
+          hitKey = k;
+          const ar = html.lang === "ar";
+          const slug = /^(project|web):/.test(k) ? k.split(":")[1] : "";
+          const p = slug ? getProject(slug) : undefined;
+          if (p) {
+            hit.dataset.mode = "project"; hit.removeAttribute("data-ink-skip");
+            hit.href = `/${html.lang || "en"}/work/${slug}`;
+            tip.textContent = (ar ? "افتح " : "Open ") + (ar && p.titleAr ? p.titleAr : p.title) + " ↗";
+          } else {
+            hit.dataset.mode = "contact"; hit.setAttribute("data-ink-skip", "always"); hit.href = "#contact";
+            tip.textContent = ar ? "تواصل معي ✉" : "Contact me ✉";
+          }
+          hit.setAttribute("aria-label", tip.textContent);
+        }
         if (mixT < 1) {
           mixT = Math.min(1, mixT + dt / 0.75);
           smat.uniforms.uMix.value = mixT * mixT * (3 - 2 * mixT);
@@ -338,7 +386,7 @@ export default function PhoneStage() {
         lamp.position.set(mx * W, -my * H, hpx * 1.2 + 200);
         lamp.intensity = fine ? 1.6 : 0;
         // the shadow falls down-right on the page and fades when the phone is huge (zooming through)
-        const wpx = hpx * (0.49 + 0.93 * m);
+        const wpx = hpx * (PW + (1.42 - PW) * m);
         shadow.position.set(cur.x - W / 2 + hpx * 0.06, H / 2 - cur.y - hpx * 0.08, -hpx * 0.6);
         shadow.scale.set(wpx * 1.8, hpx * 1.15, 1);
         (shadow.material as THREE.MeshBasicMaterial).opacity = clamp(1.4 - cur.s) * 0.8;
@@ -378,6 +426,16 @@ export default function PhoneStage() {
         ropeGeo.attributes.position.needsUpdate = true; ropeGeo.attributes.color.needsUpdate = true;
         ropeMesh.visible = ropeA > 0.01;
 
+        // keep the click target on the phone; off while it is tiny, filling the screen or off screen
+        const bw = wpx * Math.max(0.35, Math.abs(Math.cos((cur.ry + spinIn) * deg))) * 0.92, bh = hpx * 0.94;
+        const onScreen = cur.y + bh / 2 > 0 && cur.y - bh / 2 < H && cur.x + bw / 2 > 0 && cur.x - bw / 2 < W;
+        const clickable = dev.visible && hpx > 60 && fillAmt < 0.2 && onScreen && ie > 0.9;
+        if (hit.hidden === clickable) hit.hidden = !clickable;
+        if (clickable) {
+          hit.style.transform = `translate3d(${(cur.x - bw / 2).toFixed(1)}px, ${(cur.y - bh / 2).toFixed(1)}px, 0)`;
+          hit.style.width = `${bw.toFixed(0)}px`; hit.style.height = `${bh.toFixed(0)}px`;
+        }
+
         renderer.render(scene, cam);
       };
       raf = requestAnimationFrame(frame);
@@ -385,7 +443,7 @@ export default function PhoneStage() {
       cleanup = () => {
         cancelAnimationFrame(raf); mo.disconnect();
         window.removeEventListener("resize", size); window.removeEventListener("pointermove", onMove); window.removeEventListener("intro:start", go);
-        html.classList.remove("has-phone"); html.style.removeProperty("--vel");
+        html.classList.remove("has-phone"); html.style.removeProperty("--vel"); hit.remove();
         texs.forEach((t) => t?.dispose()); ropeGeo.dispose(); renderer.dispose(); pmrem.dispose(); canvas.remove();
       };
     });
