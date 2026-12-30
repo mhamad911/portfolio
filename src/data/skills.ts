@@ -54,6 +54,7 @@ export const PROJECT_SKILLS: Record<string, SkillId[]> = {
   "maatouk-group": ["ia", "ui", "rtl"],
   menuva: ["flows", "design-systems", "ui", "rtl"],
   thobk: ["flows", "design-systems", "ui", "rtl"],
+  louz: ["flows", "design-systems", "ui", "rtl"],
   "join-me": ["ia", "flows", "ui"],
   eshaar: ["flows", "ui"],
   "nova-ui-design-system": ["design-systems", "ui"],
